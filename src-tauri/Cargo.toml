@@ -21,7 +21,7 @@ tauri-build = { version = "=2.6.3", features = [] }
 ibuprofen-core = { path = "core" }
 # tauri 2.10.2 是最后一个 MSRV=1.77.2 的版本（2.12 起官方放弃 Win7）
 tauri = { version = "=2.10.2", features = [] }
-tauri-plugin-opener = "=2.5.2"
+tauri-plugin-opener = "=2.2.0"
 tauri-plugin-dialog = "=2.6.0"
 tauri-plugin-fs = "=2.5.0"
 tauri-plugin-shell = "=2.3.0"
