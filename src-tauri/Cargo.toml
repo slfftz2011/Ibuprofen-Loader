@@ -3,7 +3,7 @@ members = [".", "core"]
 
 [package]
 name = "ibuprofen-loader"
-version = "3.0.0-rc-1"
+version = "3.0.0-rc-2"
 rust-version = "1.77"
 description = "Ibuprofen Loader - Modern Minecraft Mod Loader for Netease Edition"
 authors = ["slfftz2011"]
@@ -38,7 +38,6 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
 # File handling
-zip = "2"
 walkdir = "2"
 
 # HTTP client

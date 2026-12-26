@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { CopFileInfo, ListJsonInfo, GamePathResult, ConnectionStatus, WebsiteCheckResult } from "../types";
+import type { ComponentInfo, ListJsonInfo, GamePathResult, ConnectionStatus, WebsiteCheckResult } from "../types";
 
 // Core invoke helper
 async function tauriInvoke<T>(command: string, args?: Record<string, unknown>): Promise<T> {
@@ -21,17 +21,8 @@ export async function checkWebsiteReachable(url: string): Promise<WebsiteCheckRe
 }
 
 // File Processor
-export async function scanCopFiles(): Promise<CopFileInfo[]> {
-  return tauriInvoke('scan_cop_files');
-}
-
-export async function processCopFile(filePath: string): Promise<{ success: boolean; outputPath?: string; error?: string }> {
-  try {
-    const result = await tauriInvoke<string>('process_cop_file', { filePath });
-    return { success: true, outputPath: result };
-  } catch (error) {
-    return { success: false, error: error instanceof Error ? error.message : 'Unknown error' };
-  }
+export async function scanComponents(): Promise<ComponentInfo[]> {
+  return tauriInvoke('scan_components');
 }
 
 export async function checkComponentsDir(): Promise<boolean> {

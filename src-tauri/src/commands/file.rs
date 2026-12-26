@@ -1,41 +1,17 @@
 use crate::services::file_processor::FileProcessor;
 use serde::{Deserialize, Serialize};
 
+/// 组件以普通文件夹形式存放于 components 目录下，每个子文件夹即一个组件。
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct CopFileInfo {
+pub struct ComponentInfo {
     pub name: String,
     pub path: String,
     pub size: u64,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
-pub struct ProcessResult {
-    pub success: bool,
-    pub output_path: Option<String>,
-    pub error: Option<String>,
-}
-
 #[tauri::command]
-pub async fn scan_cop_files() -> Result<Vec<CopFileInfo>, String> {
-    Ok(FileProcessor::scan_cop_files())
-}
-
-#[tauri::command]
-pub async fn process_cop_file(file_path: String) -> Result<ProcessResult, String> {
-    let result = FileProcessor::process_cop_file(&file_path).await;
-
-    match result {
-        Ok(output_path) => Ok(ProcessResult {
-            success: true,
-            output_path: Some(output_path),
-            error: None,
-        }),
-        Err(e) => Ok(ProcessResult {
-            success: false,
-            output_path: None,
-            error: Some(e.to_string()),
-        }),
-    }
+pub async fn scan_components() -> Result<Vec<ComponentInfo>, String> {
+    Ok(FileProcessor::scan_components())
 }
 
 #[tauri::command]

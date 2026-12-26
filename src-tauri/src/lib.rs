@@ -33,8 +33,7 @@ pub fn run() {
             commands::network::check_connection_status,
             commands::network::check_website_reachable,
             // File processor commands
-            commands::file::scan_cop_files,
-            commands::file::process_cop_file,
+            commands::file::scan_components,
             commands::file::get_components_directory,
             commands::file::check_or_create_components_dir,
             // JSON parser commands

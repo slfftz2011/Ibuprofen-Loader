@@ -3,7 +3,7 @@ import { defineStore } from "pinia";
 import { ref, computed } from "vue";
 import type {
   ConnectionStatus,
-  CopFileInfo,
+  ComponentInfo,
   ListJsonInfo,
   WebsiteCheckResult,
 } from "../types";
@@ -14,8 +14,8 @@ export const useAppStore = defineStore("app", () => {
   const gamePath = ref<string | null>(null);
   const networkStatus = ref<ConnectionStatus>({status: 'checking', message: '检测中...'});
   const githubStatus = ref<WebsiteCheckResult>({reachable: false, error: '检测中...'});
-  const components = ref<CopFileInfo[]>([]);
-  const selectedComponent = ref<CopFileInfo | null>(null);
+  const components = ref<ComponentInfo[]>([]);
+  const selectedComponent = ref<ComponentInfo | null>(null);
   const extractedComponent = ref<string | null>(null);
   const componentInfo = ref<ListJsonInfo | null>(null);
   const isLoading = ref(false);
@@ -81,25 +81,21 @@ async function initialize() {
   
   async function scanComponents() {
     try {
-      components.value = await api.scanCopFiles();
+      components.value = await api.scanComponents();
     } catch (e) {
       error.value = e instanceof Error ? e.message : "扫描组件失败";
     }
   }
 
-  async function selectComponent(component: CopFileInfo) {
+  async function selectComponent(component: ComponentInfo) {
     selectedComponent.value = component;
     isLoading.value = true;
     error.value = null;
 
     try {
-      const result = await api.processCopFile(component.path);
-      if (result.success && result.outputPath) {
-        extractedComponent.value = result.outputPath!;
-        componentInfo.value = await api.loadListJson(result.outputPath!);
-      } else {
-        error.value = result.error || "处理组件失败";
-      }
+      // 组件已是普通文件夹，直接使用其路径读取 list.json 预览
+      extractedComponent.value = component.path;
+      componentInfo.value = await api.loadListJson(component.path);
     } catch (e) {
       error.value = e instanceof Error ? e.message : "选择组件失败";
     } finally {
