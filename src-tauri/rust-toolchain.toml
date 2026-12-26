@@ -1,0 +1,5 @@
+[toolchain]
+# Windows 7 支持：Rust 1.77.2 是最后一个内置 Windows 7 支持的 Rust 版本。
+# 构建 Win7 版必须在 Windows 环境使用此工具链（rustup 会自动按此文件切换）。
+channel = "1.77.2"
+targets = ["x86_64-pc-windows-msvc"]

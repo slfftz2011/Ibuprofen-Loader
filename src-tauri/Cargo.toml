@@ -4,6 +4,7 @@ members = [".", "core"]
 [package]
 name = "ibuprofen-loader"
 version = "3.0.0-rc-1"
+rust-version = "1.77"
 description = "Ibuprofen Loader - Modern Minecraft Mod Loader for Netease Edition"
 authors = ["slfftz2011"]
 edition = "2021"
@@ -13,19 +14,21 @@ name = "ibuprofen_loader_lib"
 crate-type = ["lib", "cdylib", "staticlib"]
 
 [build-dependencies]
-tauri-build = { version = "2", features = [] }
+# 2.6.3 是最后一个 MSRV=1.77.2 的 tauri-build（2.7+ 提至 1.90）
+tauri-build = { version = "=2.6.3", features = [] }
 
 [dependencies]
 ibuprofen-core = { path = "core" }
-tauri = { version = "2", features = [] }
-tauri-plugin-opener = "2"
-tauri-plugin-dialog = "2"
-tauri-plugin-fs = "2"
-tauri-plugin-shell = "2"
+# tauri 2.10.2 是最后一个 MSRV=1.77.2 的版本（2.12 起官方放弃 Win7）
+tauri = { version = "=2.10.2", features = [] }
+tauri-plugin-opener = "=2.5.2"
+tauri-plugin-dialog = "=2.6.0"
+tauri-plugin-fs = "=2.5.0"
+tauri-plugin-shell = "=2.3.0"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-tokio = { version = "1", features = ["full"] }
-uuid = { version = "1", features = ["v4"] }
+tokio = { version = "=1.48.0", features = ["full"] }
+uuid = { version = "=1.19.0", features = ["v4"] }
 
 # Windows Registry
 winreg = "0.55"
