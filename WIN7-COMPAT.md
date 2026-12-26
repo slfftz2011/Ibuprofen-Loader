@@ -6,7 +6,7 @@
 
 1. **Tauri 本身支持 Win7**：`tauri 2.10.2` 是最后一个 MSRV 为 `1.77.2` 的版本（`2.12` 起官方放弃 Win7，MSRV 提到 1.90）。
 2. **真正的问题不在 Tauri 版本，而在依赖冻结**：2026 年的 `cargo update` 会把大量传递依赖拉到 `edition2024` / MSRV `1.82~1.94` 的新版本，而这些版本 **cargo 1.77.2 连 manifest 都解析不了**（`feature edition2024 is required`）。
-3. **因此，正确做法是"冻结一份 MSRV ≤ 1.77、edition2021 的完整 Cargo.lock"**，而不是降 Tauri 版本。
+3. **本分支现已完成全量依赖冻结**：`Cargo.lock` 内 **580 个包**全部满足 `edition <= 2021` 且 `rust-version <= 1.77.2`（或未声明），并已用 `cargo +1.77.2 metadata` 实测可完整解析（exit 0）。
 
 ## 二、三个硬约束（缺一不可）
 
@@ -14,7 +14,7 @@
 |---|---|---|
 | WebView2 | **109**（fixed runtime 随包分发） | Win7 装不了 ≥110；109 是最后支持 Win7 的版本 |
 | Rust 工具链 | **1.77.2** | 最后一个内置 Win7 支持的 Rust 版本（已写入 `rust-toolchain.toml`） |
-| 依赖 lock | 全部 **MSRV ≤ 1.77、edition2021** | 见上 |
+| 依赖 lock | 全部 **MSRV ≤ 1.77、edition ≤ 2021** | 见上，已全部冻结 |
 
 ## 三、本分支已完成的工作
 
@@ -24,9 +24,7 @@
 ### 2. `src-tauri/tauri.conf.json`
 `bundle.windows.webviewInstallMode` 设为 `fixedRuntime`，指向 `./WebView2`。
 
-> 需手动把 WebView2 109 运行时解压到 `src-tauri/WebView2/`：
-> - 下载：<https://github.com/westinyang/WebView2RuntimeArchive/releases/tag/109.0.1518.78>
-> - 取 `Microsoft.WebView2.FixedVersionRuntime.109.0.1518.78.x64.cab`，解压到 `src-tauri/WebView2/`
+> 需手动把 WebView2 109 运行时解压到 `src-tauri/WebView2/`（见第四节收尾步骤）。
 
 ### 3. `src-tauri/Cargo.toml`（关键 pin，均为 MSRV ≤ 1.77）
 
@@ -34,7 +32,7 @@
 |---|---|---|---|
 | `tauri` | `=2.10.2` | 1.77.2 | 最后支持 Win7 的 Tauri 版本 |
 | `tauri-build` | `=2.6.3` | 1.77.2 | 2.7.0 起 MSRV 提到 1.90 |
-| `tauri-plugin-opener` | `=2.5.2` | — | 参考社区模板 |
+| `tauri-plugin-opener` | `=2.2.0` | — | zbus 4.4（配合 async-io 降级） |
 | `tauri-plugin-dialog` | `=2.6.0` | 1.77.2 | |
 | `tauri-plugin-fs` | `=2.5.0` | 1.77.2 | |
 | `tauri-plugin-shell` | `=2.3.0` | 1.77.2 | 2.5.0 起 MSRV 1.90 |
@@ -42,33 +40,54 @@
 | `uuid` | `=1.19.0` | 1.63 | |
 | `rust-version` | `1.77` | — | 声明项目 MSRV |
 
-`Cargo.lock` 内已进一步锁定 Tauri 子 crate：`tauri-runtime 2.10.1`、`tauri-runtime-wry 2.10.1`、`tauri-utils 2.9.3`、`tauri-macros 2.6.0`、`tauri-codegen 2.6.0`、`tauri-plugin 2.6.3`。
+`Cargo.lock` 内已进一步锁定 Tauri 子 crate：`tauri-runtime 2.10.1`、`tauri-runtime-wry 2.10.1`、`tauri-utils 2.9.3`、`tauri-macros 2.6.0`、`tauri-codegen 2.6.0`、`tauri-plugin 2.6.3`、`wry 0.54.4`、`webview2-com 0.38.2`、`tao 0.34.8`。
 
-### 4. 前端 `package.json`
+### 4. wasm32-only 依赖的 MSRV 冻结（`Cargo.toml`）
+
+`js-sys` / `web-sys` / `wasm-bindgen` 家族最新版 MSRV 升到 1.81，虽与 Win7 x64 构建无关（仅 wasm32 目标），但为保持 lock 全量 MSRV ≤ 1.77，在 `[target.'cfg(target_arch = "wasm32")'.dependencies]` 下做了精确 pin：
+
+```toml
+js-sys = "=0.3.105"
+wasm-bindgen = "=0.2.128"
+wasm-bindgen-futures = "=0.4.78"
+web-sys = "=0.3.105"
+```
+
+### 5. 自动解析脚本 `scripts/win7-dep-resolver.py`
+
+新增依赖链解析脚本，用于「依赖漂移」后重新找出最新可用兼容链：
+
+```bash
+# 分析当前依赖图，输出每个坏依赖的最新兼容版本 + cargo update 命令
+python3 scripts/win7-dep-resolver.py --cargo +1.99.1
+
+# 复用已导出的 metadata JSON（离线）
+cargo +1.99.1 metadata --format-version 1 > /tmp/meta.json
+python3 scripts/win7-dep-resolver.py --json /tmp/meta.json
+```
+
+判定标准：`edition ∈ {2015,2018,2021}` 且 `rust-version ≤ 1.77.2`（或未声明）。查询结果缓存于 `/tmp/cratesio_cache/`。
+
+### 6. 前端 `package.json`
 `@tauri-apps/api` / `@tauri-apps/cli` 对齐 `~2.10.2`，插件对齐后端版本。
 
-## 四、仍未完成（需 Windows 环境收尾）
+## 四、仍未完成（仅剩 Windows 环境收尾）
 
-`Cargo.lock` 中仍有约 **49 个深度传递依赖** MSRV > 1.77（`time 0.3.55`、`icu_* 2.4`、`quick-xml 0.42`、`toml 1.2`、`indexmap 2.15`、`windows-registry 0.6` 等），其中部分已使用 **edition2024**，cargo 1.77.2 无法解析。这些依赖需按社区模板的版本整体冻结。
-
-**权威参考**：<https://github.com/xialeistudio/tauri-template>（专为 Win7 设计，其 `src-tauri/Cargo.lock` 冻结了完整兼容版本，含 `wry 0.53.5`、`webview2-com 0.38.0`、`tao 0.34.5`、`darling 0.21.3`、`time 0.3.41`、`icu_* 1.5`、`serde_with 3.16.1` 等）。
-
-### 推荐收尾步骤（在 Windows 10/11 环境）
+依赖冻结已全部完成，剩余工作**只在 Windows 环境**：
 
 ```powershell
 # 1. 安装 Rust 1.77.2（rust-toolchain.toml 会自动切换，也可手动）
 rustup install 1.77.2
 
-# 2. 解压 WebView2 109 到 src-tauri/WebView2/
+# 2. 下载并解压 WebView2 109 到 src-tauri/WebView2/
+#    https://github.com/westinyang/WebView2RuntimeArchive/releases/tag/109.0.1518.78
+#    取 Microsoft.WebView2.FixedVersionRuntime.109.0.1518.78.x64.cab
 
-# 3. 参考模板 Cargo.lock，用 cargo update --precise 冻结剩余传递依赖
-#    （或直接基于模板 lock 逐项对齐本项目的额外依赖：winreg/zip/reqwest/walkdir/chrono）
-
-# 4. 生成并冻结 lock，然后编译
+# 3. 编译（--locked 使用已冻结的 Cargo.lock，勿省略）
 cd src-tauri
 cargo +1.77.2 build --locked --release --target x86_64-pc-windows-msvc
 
-# 5. 打包
+# 4. 打包
 npm run tauri build
 ```
 
@@ -76,23 +95,57 @@ npm run tauri build
 
 - **仅 x64**：Win7 的 32 位（i686）目标社区反馈异常，建议只出 64 位。
 - **WebView2 109 无安全更新**（已停止维护），需自担风险。
-- **锁死 lock 后不要随意 `cargo update`**，否则会再次拉到 edition2024 的新版本。
+- **锁死 lock 后不要随意 `cargo update`**：全量 `cargo update` 会把依赖重新拉到 edition2024 / MSRV>1.77 的新版。若确需更新，只对单个 crate 用 `cargo update -p <name>@<旧版> --precise <新版>`，并配合 `scripts/win7-dep-resolver.py` 复查。
 - 网易我的世界本体在 Win7 的兼容性需另行实测。
 
-## 五、版本冻结参考表（模板权威值）
+## 五、版本冻结参考表（本分支实际锁定值）
 
-| crate | 模板锁定版本 | MSRV |
-|---|---|---|
-| tauri | 2.9.5（本分支用 2.10.2，同为 1.77.2） | 1.77.2 |
-| wry | 0.53.5 | — |
-| webview2-com | 0.38.0 | 1.74 |
-| tao | 0.34.5 | — |
-| tauri-runtime-wry | 2.9.3 | — |
-| tauri-build | 2.5.3 | 1.77.2 |
-| darling | 0.21.3 | 1.56 |
-| time | 0.3.41 | — |
-| icu_* | 1.5.x | — |
-| serde_with | 3.16.1 | — |
-| url | 2.5.7 | — |
-| tokio | 1.48.0 | 1.71 |
-| uuid | 1.19.0 | 1.63 |
+| crate | 锁定版本 | edition | MSRV |
+|---|---|---|---|
+| tauri | 2.10.2 | 2021 | 1.77.2 |
+| tauri-build | 2.6.3 | 2021 | 1.77.2 |
+| tauri-runtime / -wry | 2.10.1 | 2021 | 1.77.2 |
+| tauri-utils | 2.9.3 | 2021 | 1.77.2 |
+| wry | 0.54.4 | 2021 | — |
+| webview2-com | 0.38.2 | 2021 | 1.74 |
+| tao | 0.34.8 | 2021 | — |
+| windows | 0.61.3 | 2021 | ≤1.71 |
+| windows-sys | 0.61.2（最高，无 0.101） | 2021 | 1.71 |
+| windows-core | 0.61.2 | 2021 | ≤1.71 |
+| windows-link | 0.2.1（无 0.101） | 2021 | ≤1.71 |
+| toml | 1.0.7+spec-1.1.0 | 2021 | 1.76 |
+| toml_edit | 0.23.10+spec-1.0.0 | 2021 | 1.76 |
+| toml_datetime | 1.0.1+spec-1.1.0 | 2021 | 1.76 |
+| serde_spanned | 1.0.4 | 2021 | ≤1.76 |
+| getrandom | 0.3.1 | 2021 | 1.63 |
+| async-io | 2.6.0 | 2021 | 1.71 |
+| async-lock | 3.4.1 | 2021 | 1.60 |
+| async-fs | 2.2.0 | 2021 | 1.71 |
+| async-signal | 0.2.13 | 2021 | 1.71 |
+| polling | 3.11.0 | 2021 | 1.71 |
+| zbus | 4.4.0 | 2021 | ≤1.70 |
+| time | 0.3.41 | 2021 | — |
+| icu_normalizer / icu_locid | 1.5.0 | 2021 | — |
+| indexmap | 2.11.4 | 2021 | ≤1.77 |
+| reqwest | 0.12.28 / 0.13.3 | 2021 | 1.64 |
+| native-tls | 0.2.13 | 2021 | ≤1.77 |
+| openssl | 0.10.78 | 2021 | ≤1.77 |
+| tokio | 1.48.0 | 2021 | 1.71 |
+| uuid | 1.19.0 | 2021 | 1.63 |
+| serde_with | 3.16.1 | 2021 | — |
+| darling | 0.21.3 | 2021 | 1.56 |
+| url | 2.5.7 | 2021 | — |
+| plist | 1.7.4 | 2021 | ≤1.77 |
+| cargo_metadata | 0.19.0 | 2021 | ≤1.77 |
+| js-sys / web-sys | 0.3.105 | 2021 | 1.77 |
+| wasm-bindgen | 0.2.128 | 2021 | 1.77 |
+| wasi | 0.13.3+wasi-0.2.2 | 2021 | — |
+
+## 六、关键降级链（为什么会踩坑）
+
+历史上导致 `edition2024` / MSRV 超标的四条主链，已全部切断：
+
+1. **toml 链**：`tauri-build → tauri-winres → embed-resource → toml ^1`，`toml 1.2.x` 起用 edition2024。→ 锁定 `toml 1.0.7` + 子 crate。
+2. **windows-sys 链**：`tauri-plugin-opener → zbus → async-io 2.7 → windows-sys 0.101`（edition2024）。→ 降级 `async-io 2.6.0` / `async-signal 0.2.13` / `polling 3.11.0`。
+3. **wit-bindgen 链**：`getrandom 0.3.4 → wasip2 → wit-bindgen 0.57`（edition2024，wasm32-wasi-p2 only）。→ 降级 `getrandom 0.3.1`（改用 `wasi 0.13`，不再依赖 wasip2）。
+4. **wasm-bindgen 链**：`js-sys/web-sys/wasm-bindgen` 最新版 MSRV 1.81。→ `Cargo.toml` 目标级精确 pin。

@@ -57,3 +57,12 @@ windows = { version = "0.58", features = [
     "Win32_NetworkManagement_IpHelper",
     "Win32_Networking_WinSock"
 ] }
+
+# Win7 兼容：冻结 wasm32-only 依赖的 MSRV ≤ 1.77 版本。
+# 这些 crate（js-sys/web-sys/wasm-bindgen 家族）只用于 wasm32 目标，与 Win7 x64 构建无关，
+# 但锁定时统一冻结，确保 Cargo.lock 全量 MSRV ≤ 1.77（否则最新版 MSRV=1.81）。
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = "=0.3.105"
+wasm-bindgen = "=0.2.128"
+wasm-bindgen-futures = "=0.4.78"
+web-sys = "=0.3.105"
