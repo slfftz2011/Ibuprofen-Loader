@@ -144,7 +144,7 @@ function getNetworkVariant(): "success" | "warning" | "error" {
           <div class="tip-icon">📁</div>
           <div>
             <h4>组件目录</h4>
-            <p>将 .cop 文件放入组件目录，点击“管理组件”扫描</p>
+            <p>将组件文件夹放入组件目录，点击“管理组件”扫描</p>
           </div>
         </div>
         <div class="tip-item">

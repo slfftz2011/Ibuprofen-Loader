@@ -5,12 +5,12 @@ import { useAppStore } from "../stores/app";
 import SLCard from "../components/common/SLCard.vue";
 import SLButton from "../components/common/SLButton.vue";
 import SLInput from "../components/common/SLInput.vue";
-import type { CopFileInfo, ListJsonInfo } from "../types";
+import type { ComponentInfo, ListJsonInfo } from "../types";
 
 const router = useRouter();
 const store = useAppStore();
 
-const selectedCop = ref<CopFileInfo | null>(null);
+const selected = ref<ComponentInfo | null>(null);
 const previewInfo = ref<ListJsonInfo | null>(null);
 const searchQuery = ref("");
 
@@ -28,14 +28,14 @@ const humanSize = (bytes: number) => {
   return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
 };
 
-async function handleSelectCop(cop: CopFileInfo) {
-  selectedCop.value = cop;
-  store.selectComponent(cop);
+async function handleSelectComponent(component: ComponentInfo) {
+  selected.value = component;
+  store.selectComponent(component);
   previewInfo.value = store.componentInfo;
 }
 
 function clearSelection() {
-  selectedCop.value = null;
+  selected.value = null;
   previewInfo.value = null;
   store.clearSelection();
 }
@@ -75,7 +75,7 @@ onMounted(() => {
         <line x1="12" y1="12" x2="12" y2="20"/>
       </svg>
       <h3>还没有组件</h3>
-      <p>点击刷新扫描组件目录，或将 .cop 文件放入目录</p>
+      <p>点击刷新扫描组件目录，或将组件文件夹放入目录</p>
       <SLButton @click="router.push('/settings')" variant="primary">
         配置目录
       </SLButton>
@@ -83,18 +83,18 @@ onMounted(() => {
 
     <div v-else class="components-grid">
       <div 
-        v-for="cop in filteredComponents" 
-        :key="cop.path"
-        class="cop-card"
-        :class="{ selected: selectedCop?.path === cop.path }"
-        @click="handleSelectCop(cop)"
+        v-for="component in filteredComponents" 
+        :key="component.path"
+        class="component-card"
+        :class="{ selected: selected?.path === component.path }"
+        @click="handleSelectComponent(component)"
       >
-        <div class="cop-header">
-          <h4 class="cop-name">{{ cop.name }}</h4>
-          <span class="cop-size">{{ humanSize(cop.size) }}</span>
+        <div class="component-header">
+          <h4 class="component-name">{{ component.name }}</h4>
+          <span class="component-size">{{ humanSize(component.size) }}</span>
         </div>
-        <div class="cop-path">{{ cop.path.split('\\').pop()?.split('/').pop() || cop.path }}</div>
-        <div class="cop-actions">
+        <div class="component-path">{{ component.path.split('\\').pop()?.split('/').pop() || component.path }}</div>
+        <div class="component-actions">
           <SLButton size="sm" variant="ghost">预览</SLButton>
         </div>
       </div>
@@ -204,7 +204,7 @@ onMounted(() => {
   gap: var(--sl-space-md);
 }
 
-.cop-card {
+.component-card {
   padding: var(--sl-space-lg);
   border: 2px solid var(--sl-border-light);
   border-radius: var(--sl-radius-lg);
@@ -213,25 +213,25 @@ onMounted(() => {
   background: var(--sl-surface);
 }
 
-.cop-card:hover {
+.component-card:hover {
   border-color: var(--sl-primary);
   box-shadow: 0 8px 32px rgba(0,0,0,0.1);
 }
 
-.cop-card.selected {
+.component-card.selected {
   border-color: var(--sl-primary);
   background: var(--sl-primary-bg);
   box-shadow: 0 0 0 3px rgba(var(--sl-primary-rgb), 0.1);
 }
 
-.cop-header {
+.component-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   margin-bottom: var(--sl-space-sm);
 }
 
-.cop-name {
+.component-name {
   font-size: 1.125rem;
   font-weight: 600;
   margin: 0;
@@ -239,14 +239,14 @@ onMounted(() => {
   line-height: 1.3;
 }
 
-.cop-size {
+.component-size {
   font-family: var(--sl-font-mono);
   font-size: 0.875rem;
   color: var(--sl-text-secondary);
   white-space: nowrap;
 }
 
-.cop-path {
+.component-path {
   font-family: var(--sl-font-mono);
   font-size: 0.75rem;
   color: var(--sl-text-tertiary);

@@ -1,6 +1,6 @@
 /// TypeScript interfaces for Ibuprofen Loader
 
-export interface CopFileInfo {
+export interface ComponentInfo {
   name: string;
   path: string;
   size: number;
