@@ -1,6 +1,6 @@
 // Main entry point for Tauri application
-mod models;
 mod commands;
+mod models;
 mod services;
 mod utils;
 

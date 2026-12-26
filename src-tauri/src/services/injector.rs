@@ -16,7 +16,7 @@ pub struct Injector {
 impl Injector {
     pub fn new() -> Self {
         let temp_dir = std::env::temp_dir();
-        
+
         Self {
             log_path: temp_dir.join("netease_mod_injector_trigger.txt"),
             mods_dest: PathBuf::new(),
@@ -79,22 +79,22 @@ impl Injector {
     /// Backup existing mods, config, and resourcepacks directories
     pub async fn backup_directories(&self, game_path: &str) -> Result<String> {
         let backup_dir = PathBuf::from(game_path).join("backup");
-        
+
         // Create backup directory
         fs::create_dir_all(&backup_dir)?;
 
         let dirs_to_backup = ["mods", "config", "resourcepacks"];
-        
+
         for dir_name in &dirs_to_backup {
             let source = PathBuf::from(game_path).join(dir_name);
             let dest = backup_dir.join(dir_name);
-            
+
             if source.exists() {
                 // Remove existing backup if any
                 if dest.exists() {
                     fs::remove_dir_all(&dest).ok();
                 }
-                
+
                 // Copy directory
                 Self::copy_dir_recursive(&source, &dest)?;
                 info!("Backed up {} to {}", dir_name, dest.display());
@@ -113,7 +113,7 @@ impl Injector {
         game_path: &str,
     ) -> Result<()> {
         let game_path = Path::new(game_path);
-        
+
         // Copy mods
         let mods_dest = game_path.join("mods");
         if Path::new(source_mods).exists() {
@@ -145,7 +145,7 @@ impl Injector {
 
         // Wait for game to launch
         let launched = self.wait_for_game_launch(60).await;
-        
+
         if !launched {
             return Err(anyhow::anyhow!("等待游戏启动超时"));
         }
@@ -157,7 +157,8 @@ impl Injector {
             &component_path.join("config").to_string_lossy(),
             &component_path.join("resourcepacks").to_string_lossy(),
             game_path,
-        ).await?;
+        )
+        .await?;
 
         Ok(backup_path)
     }
@@ -165,21 +166,21 @@ impl Injector {
     /// Recursively copy directory
     fn copy_dir_recursive(src: &Path, dest: &Path) -> Result<()> {
         fs::create_dir_all(dest)?;
-        
+
         for entry in walkdir::WalkDir::new(src)
             .into_iter()
             .filter_map(|e| e.ok())
         {
             let src_path = entry.path();
             let dest_path = dest.join(src_path.strip_prefix(src).unwrap());
-            
+
             if src_path.is_dir() {
                 fs::create_dir_all(&dest_path)?;
             } else {
                 fs::copy(src_path, &dest_path)?;
             }
         }
-        
+
         Ok(())
     }
 }

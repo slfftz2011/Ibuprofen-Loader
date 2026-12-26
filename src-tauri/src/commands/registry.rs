@@ -10,7 +10,7 @@ pub struct GamePathResult {
 #[tauri::command]
 pub async fn get_netease_download_path() -> Result<GamePathResult, String> {
     let result = RegistryReader::get_netease_download_path();
-    
+
     match result {
         Ok(path) => Ok(GamePathResult {
             path: Some(path),

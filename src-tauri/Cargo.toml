@@ -1,6 +1,9 @@
+[workspace]
+members = [".", "core"]
+
 [package]
 name = "ibuprofen-loader"
-version = "3.0.0-snapshot-3"
+version = "3.0.0-rc-1"
 description = "Ibuprofen Loader - Modern Minecraft Mod Loader for Netease Edition"
 authors = ["slfftz2011"]
 edition = "2021"
@@ -13,6 +16,7 @@ crate-type = ["lib", "cdylib", "staticlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+ibuprofen-core = { path = "core" }
 tauri = { version = "2", features = [] }
 tauri-plugin-opener = "2"
 tauri-plugin-dialog = "2"

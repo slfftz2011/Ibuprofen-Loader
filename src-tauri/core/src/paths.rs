@@ -1,0 +1,96 @@
+//! 网易我的世界目录结构解析。
+//!
+//! 网易版存在两套 `.minecraft` 路径（依据 Koud-Wind 的 `删除网易强装模组.bat` 与 README）：
+//!
+//! - **Forge**（1.21.0 及以前）：`<DownloadPath>\Game\.minecraft\`
+//! - **NeoForge**（1.21.8 起）：`<DownloadPath>\netease_minecraft_neoforge\`（精确的
+//!   `.minecraft` 子层级需实机确认，本模块提供合理默认值，见 [`GamePaths::minecraft_dir`]）
+//!
+//! 其中 `<DownloadPath>` 为注册表 `HKCU\Software\Netease\MCLauncher\DownloadPath`，指向
+//! `\MCLDownload` 根目录。
+//!
+//! 另有「cache 覆盖漏洞」：`<DownloadPath>\cache\game\V_1_??\` 内的文件会在进入对应版本时
+//! 被启动器自动覆盖到游戏目录，是比直接复制更可靠的注入通道。
+
+use std::path::{Path, PathBuf};
+
+use crate::version::{ModLoader, VersionProfile};
+
+/// 网易我的世界目录结构。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GamePaths {
+    /// 下载根目录（注册表 `DownloadPath`，指向 `\MCLDownload`）。
+    download_root: PathBuf,
+}
+
+impl GamePaths {
+    /// 以给定的下载根目录构造目录结构。
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ibuprofen_core::GamePaths;
+    ///
+    /// let paths = GamePaths::new("MCLDownload");
+    /// assert_eq!(
+    ///     paths.forge_minecraft_dir(),
+    ///     std::path::Path::new("MCLDownload").join("Game").join(".minecraft")
+    /// );
+    /// ```
+    pub fn new(download_root: impl Into<PathBuf>) -> Self {
+        Self {
+            download_root: download_root.into(),
+        }
+    }
+
+    /// 下载根目录。
+    pub fn download_root(&self) -> &Path {
+        &self.download_root
+    }
+
+    /// Forge 版 `.minecraft` 目录：`<root>\Game\.minecraft`。
+    pub fn forge_minecraft_dir(&self) -> PathBuf {
+        self.download_root.join("Game").join(".minecraft")
+    }
+
+    /// NeoForge 版根目录：`<root>\netease_minecraft_neoforge`。
+    pub fn neoforge_root_dir(&self) -> PathBuf {
+        self.download_root.join("netease_minecraft_neoforge")
+    }
+
+    /// NeoForge 版 `.minecraft` 目录：`<root>\netease_minecraft_neoforge\.minecraft`。
+    ///
+    /// 注意：网易 NeoForge 版目录的精确层级尚未实机确认，此方法提供默认假设值；确认后
+    /// 只需在此处调整。
+    pub fn neoforge_minecraft_dir(&self) -> PathBuf {
+        self.neoforge_root_dir().join(".minecraft")
+    }
+
+    /// 按加载器返回对应 `.minecraft` 目录。
+    pub fn minecraft_dir(&self, loader: ModLoader) -> PathBuf {
+        match loader {
+            ModLoader::Forge => self.forge_minecraft_dir(),
+            ModLoader::NeoForge => self.neoforge_minecraft_dir(),
+        }
+    }
+
+    /// 按加载器返回对应 `mods` 目录。
+    pub fn mods_dir(&self, loader: ModLoader) -> PathBuf {
+        self.minecraft_dir(loader).join("mods")
+    }
+
+    /// `cache\game` 目录：`<root>\cache\game`。
+    pub fn cache_game_dir(&self) -> PathBuf {
+        self.download_root.join("cache").join("game")
+    }
+
+    /// 某版本的 cache 覆盖目录：`<root>\cache\game\V_1_??`。
+    pub fn cache_override_dir(&self, profile: &VersionProfile) -> PathBuf {
+        self.cache_game_dir().join(profile.cache_dir)
+    }
+
+    /// 某版本在 cache 覆盖目录下的 `mods` 子目录（注入目标）。
+    pub fn cache_override_mods_dir(&self, profile: &VersionProfile) -> PathBuf {
+        self.cache_override_dir(profile).join("mods")
+    }
+}

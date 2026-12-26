@@ -24,13 +24,13 @@ impl FileProcessor {
                 return components_dir.to_string_lossy().to_string();
             }
         }
-        
+
         // Fallback to app directory
         let app_dir = std::env::current_exe()
             .ok()
             .and_then(|p| p.parent().map(|p| p.to_path_buf()))
             .unwrap_or_else(|| PathBuf::from("."));
-        
+
         let components_dir = app_dir.join("components");
         components_dir.to_string_lossy().to_string()
     }
@@ -52,9 +52,9 @@ impl FileProcessor {
     pub fn scan_cop_files() -> Vec<crate::commands::file::CopFileInfo> {
         let components_dir = Self::get_components_directory();
         let path = Path::new(&components_dir);
-        
+
         let mut files = Vec::new();
-        
+
         if !path.exists() {
             warn!("Components directory does not exist: {}", components_dir);
             return files;
@@ -67,17 +67,15 @@ impl FileProcessor {
         {
             let file_path = entry.path();
             if file_path.is_file() {
-                let extension = file_path.extension()
-                    .and_then(|e| e.to_str())
-                    .unwrap_or("");
-                
-                if extension.eq_ignore_ascii_case("cop") || 
-                   extension.eq_ignore_ascii_case("zip") {
+                let extension = file_path.extension().and_then(|e| e.to_str()).unwrap_or("");
+
+                if extension.eq_ignore_ascii_case("cop") || extension.eq_ignore_ascii_case("zip") {
                     let metadata = fs::metadata(file_path).ok();
                     let size = metadata.map(|m| m.len()).unwrap_or(0);
-                    
+
                     files.push(crate::commands::file::CopFileInfo {
-                        name: file_path.file_name()
+                        name: file_path
+                            .file_name()
                             .and_then(|n| n.to_str())
                             .unwrap_or("unknown")
                             .to_string(),
@@ -87,7 +85,7 @@ impl FileProcessor {
                 }
             }
         }
-        
+
         info!("Found {} COP files", files.len());
         files
     }
@@ -95,30 +93,28 @@ impl FileProcessor {
     /// Process a COP file (extract to temp directory)
     pub async fn process_cop_file(file_path: &str) -> Result<String> {
         let path = Path::new(file_path);
-        
+
         if !path.exists() {
             return Err(anyhow::anyhow!("文件不存在: {}", file_path));
         }
 
         // Get the file name without extension
-        let file_stem = path.file_stem()
+        let file_stem = path
+            .file_stem()
             .and_then(|s| s.to_str())
             .ok_or_else(|| anyhow::anyhow!("无效的文件名"))?;
 
         // Create temp extraction directory
-        let temp_dir = PathBuf::from(&Self::get_components_directory())
-            .join(file_stem);
-        
+        let temp_dir = PathBuf::from(&Self::get_components_directory()).join(file_stem);
+
         if temp_dir.exists() {
             fs::remove_dir_all(&temp_dir).ok();
         }
         fs::create_dir_all(&temp_dir)?;
 
         // Handle COP file (which is just a renamed ZIP)
-        let extension = path.extension()
-            .and_then(|e| e.to_str())
-            .unwrap_or("");
-        
+        let extension = path.extension().and_then(|e| e.to_str()).unwrap_or("");
+
         let zip_path = if extension.eq_ignore_ascii_case("cop") {
             // Rename COP to ZIP temporarily
             let temp_zip = temp_dir.with_extension("zip");
@@ -129,13 +125,10 @@ impl FileProcessor {
         };
 
         // Extract ZIP
-        let file = fs::File::open(&zip_path)
-            .context("无法打开压缩文件")?;
-        let mut archive = ZipArchive::new(file)
-            .context("无法解析ZIP文件")?;
-        
-        archive.extract(&temp_dir)
-            .context("无法解压文件")?;
+        let file = fs::File::open(&zip_path).context("无法打开压缩文件")?;
+        let mut archive = ZipArchive::new(file).context("无法解析ZIP文件")?;
+
+        archive.extract(&temp_dir).context("无法解压文件")?;
 
         // Clean up temp zip if we created one
         if extension.eq_ignore_ascii_case("cop") {

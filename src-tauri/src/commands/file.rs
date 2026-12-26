@@ -23,7 +23,7 @@ pub async fn scan_cop_files() -> Result<Vec<CopFileInfo>, String> {
 #[tauri::command]
 pub async fn process_cop_file(file_path: String) -> Result<ProcessResult, String> {
     let result = FileProcessor::process_cop_file(&file_path).await;
-    
+
     match result {
         Ok(output_path) => Ok(ProcessResult {
             success: true,

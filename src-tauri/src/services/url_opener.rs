@@ -9,57 +9,45 @@ impl URLOpener {
         #[cfg(target_os = "windows")]
         {
             use std::process::Command;
-            
-            let result = Command::new("cmd")
-                .args(["/C", "start", "", url])
-                .spawn();
-            
+
+            let result = Command::new("cmd").args(["/C", "start", "", url]).spawn();
+
             match result {
                 Ok(_) => {
                     info!("Opened URL: {}", url);
                     Ok(true)
                 }
-                Err(e) => {
-                    Err(anyhow::anyhow!("无法打开URL: {}", e))
-                }
+                Err(e) => Err(anyhow::anyhow!("无法打开URL: {}", e)),
             }
         }
 
         #[cfg(target_os = "macos")]
         {
             use std::process::Command;
-            
-            let result = Command::new("open")
-                .arg(url)
-                .spawn();
-            
+
+            let result = Command::new("open").arg(url).spawn();
+
             match result {
                 Ok(_) => {
                     info!("Opened URL: {}", url);
                     Ok(true)
                 }
-                Err(e) => {
-                    Err(anyhow::anyhow!("无法打开URL: {}", e))
-                }
+                Err(e) => Err(anyhow::anyhow!("无法打开URL: {}", e)),
             }
         }
 
         #[cfg(target_os = "linux")]
         {
             use std::process::Command;
-            
-            let result = Command::new("xdg-open")
-                .arg(url)
-                .spawn();
-            
+
+            let result = Command::new("xdg-open").arg(url).spawn();
+
             match result {
                 Ok(_) => {
                     info!("Opened URL: {}", url);
                     Ok(true)
                 }
-                Err(e) => {
-                    Err(anyhow::anyhow!("无法打开URL: {}", e))
-                }
+                Err(e) => Err(anyhow::anyhow!("无法打开URL: {}", e)),
             }
         }
     }

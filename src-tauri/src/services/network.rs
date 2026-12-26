@@ -18,14 +18,11 @@ impl NetworkChecker {
         // Try to connect to multiple well-known websites
         let test_urls = [
             "https://www.google.com",
-            "https://www.baidu.com", 
+            "https://www.baidu.com",
             "https://api.github.com",
         ];
 
-        let client = match Client::builder()
-            .timeout(Duration::from_secs(5))
-            .build()
-        {
+        let client = match Client::builder().timeout(Duration::from_secs(5)).build() {
             Ok(c) => c,
             Err(_) => return ConnectionStatus::Disconnected,
         };
@@ -46,20 +43,18 @@ impl NetworkChecker {
 
     /// Check if specific website is reachable
     pub async fn check_website_reachable(url: &str) -> Result<bool> {
-        let client = Client::builder()
-            .timeout(Duration::from_secs(10))
-            .build()?;
+        let client = Client::builder().timeout(Duration::from_secs(10)).build()?;
 
         let response = client.head(url).send().await?;
-        
+
         let is_reachable = response.status().is_success() || response.status().is_redirection();
-        
+
         if is_reachable {
             info!("✓ Website reachable: {}", url);
         } else {
             warn!("✗ Website unreachable ({}): {}", response.status(), url);
         }
-        
+
         Ok(is_reachable)
     }
 }

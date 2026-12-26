@@ -1,0 +1,9 @@
+[package]
+name = "ibuprofen-core"
+version = "0.1.0"
+edition = "2021"
+description = "Ibuprofen Loader 核心业务逻辑：网易版本/模组加载器兼容矩阵与游戏目录路径解析（不依赖 Tauri，可独立测试）"
+license = "MIT"
+
+[dependencies]
+thiserror = "2"

@@ -20,7 +20,7 @@ pub struct VerifyResult {
 pub async fn load_list_json(path: String) -> Result<ListJsonInfo, String> {
     let parser = JsonParser::new();
     let result = parser.load_list_json(&path).await;
-    
+
     match result {
         Ok(info) => Ok(ListJsonInfo {
             name: info.name,
@@ -34,12 +34,12 @@ pub async fn load_list_json(path: String) -> Result<ListJsonInfo, String> {
 }
 
 #[tauri::command]
-pub async fn verify_file_exists(base_path: String, relative_path: String) -> Result<VerifyResult, String> {
+pub async fn verify_file_exists(
+    base_path: String,
+    relative_path: String,
+) -> Result<VerifyResult, String> {
     let parser = JsonParser::new();
     let valid = parser.verify_file(&base_path, &relative_path);
-    
-    Ok(VerifyResult {
-        valid,
-        error: None,
-    })
+
+    Ok(VerifyResult { valid, error: None })
 }

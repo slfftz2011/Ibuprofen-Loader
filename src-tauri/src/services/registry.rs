@@ -9,9 +9,7 @@ impl RegistryReader {
     /// Get Netease Minecraft download path from Windows Registry
     pub fn get_netease_download_path() -> Result<String> {
         // Try multiple registry keys that might contain the game path
-        let keys_to_try = [
-            (r"Software\Netease\MCLauncher", "DownloadPath")
-        ];
+        let keys_to_try = [(r"Software\Netease\MCLauncher", "DownloadPath")];
 
         for (key_path, value_name) in &keys_to_try {
             if let Ok(hkcu) = RegKey::predef(HKEY_CURRENT_USER).open_subkey(key_path) {
@@ -25,9 +23,7 @@ impl RegistryReader {
         }
 
         // Also try HKEY_LOCAL_MACHINE
-        let hklm_keys = [
-            (r"Software\Netease\MCLauncher", "DownloadPath")
-        ];
+        let hklm_keys = [(r"Software\Netease\MCLauncher", "DownloadPath")];
 
         for (key_path, value_name) in &hklm_keys {
             match RegKey::predef(HKEY_LOCAL_MACHINE).open_subkey(key_path) {
@@ -47,4 +43,3 @@ impl RegistryReader {
         Err(anyhow::anyhow!("未找到网易我的世界安装目录"))
     }
 }
-

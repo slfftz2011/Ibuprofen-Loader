@@ -24,8 +24,10 @@ pub struct BackupResult {
 #[tauri::command]
 pub async fn start_injection(request: InjectionRequest) -> Result<InjectionResult, String> {
     let injector = Injector::new();
-    let result = injector.start_injection(&request.component_path, &request.game_path).await;
-    
+    let result = injector
+        .start_injection(&request.component_path, &request.game_path)
+        .await;
+
     match result {
         Ok(backup_path) => Ok(InjectionResult {
             success: true,
@@ -44,7 +46,7 @@ pub async fn start_injection(request: InjectionRequest) -> Result<InjectionResul
 pub async fn backup_directories(game_path: String) -> Result<BackupResult, String> {
     let injector = Injector::new();
     let result = injector.backup_directories(&game_path).await;
-    
+
     match result {
         Ok(backup_path) => Ok(BackupResult {
             success: true,
@@ -73,8 +75,15 @@ pub async fn copy_files_to_game(
     game_path: String,
 ) -> Result<InjectionResult, String> {
     let injector = Injector::new();
-    let result = injector.copy_files_to_game(&source_mods, &source_config, &source_resourcepacks, &game_path).await;
-    
+    let result = injector
+        .copy_files_to_game(
+            &source_mods,
+            &source_config,
+            &source_resourcepacks,
+            &game_path,
+        )
+        .await;
+
     match result {
         Ok(_) => Ok(InjectionResult {
             success: true,

@@ -32,16 +32,14 @@ impl JsonParser {
     /// Load and parse list.json from the extracted component directory
     pub async fn load_list_json(&self, dir_path: &str) -> Result<ListJsonInfo> {
         let list_json_path = Path::new(dir_path).join("list.json");
-        
+
         if !list_json_path.exists() {
             return Err(anyhow::anyhow!("list.json 文件不存在"));
         }
 
-        let content = fs::read_to_string(&list_json_path)
-            .context("无法读取 list.json")?;
-        
-        let json: ListJson = serde_json::from_str(&content)
-            .context("无法解析 list.json")?;
+        let content = fs::read_to_string(&list_json_path).context("无法读取 list.json")?;
+
+        let json: ListJson = serde_json::from_str(&content).context("无法解析 list.json")?;
 
         info!("Loaded list.json from: {}", list_json_path.display());
 
@@ -58,11 +56,11 @@ impl JsonParser {
     pub fn verify_file(&self, base_path: &str, relative_path: &str) -> bool {
         let full_path = Path::new(base_path).join(relative_path);
         let exists = full_path.exists();
-        
+
         if !exists {
             warn!("File not found: {}", full_path.display());
         }
-        
+
         exists
     }
 
