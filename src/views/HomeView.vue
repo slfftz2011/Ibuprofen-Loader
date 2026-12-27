@@ -141,21 +141,33 @@ function getNetworkVariant(): "success" | "warning" | "error" {
     <SLCard title="准备工作">
       <div class="tips-grid">
         <div class="tip-item">
-          <div class="tip-icon">📁</div>
+          <div class="tip-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>
+            </svg>
+          </div>
           <div>
             <h4>组件目录</h4>
             <p>将组件文件夹放入组件目录，点击“管理组件”扫描</p>
           </div>
         </div>
         <div class="tip-item">
-          <div class="tip-icon">🎮</div>
+          <div class="tip-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 11h4 M8 9v4 M15 12h.01 M18 10h.01 M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"/>
+            </svg>
+          </div>
           <div>
             <h4>启动游戏</h4>
             <p>点击“一键注入”后启动网易我的世界，自动注入组件</p>
           </div>
         </div>
         <div class="tip-item">
-          <div class="tip-icon">🔄</div>
+          <div class="tip-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8 M21 3v5h-5 M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16 M3 21v-5h5"/>
+            </svg>
+          </div>
           <div>
             <h4>自动备份</h4>
             <p>原 mods/config/resourcepacks 会自动备份到游戏目录/backup</p>
@@ -260,7 +272,6 @@ function getNetworkVariant(): "success" | "warning" | "error" {
 }
 
 .tip-icon {
-  font-size: 2rem;
   width: 48px;
   height: 48px;
   display: flex;

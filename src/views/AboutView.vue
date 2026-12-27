@@ -15,10 +15,9 @@ function openUrl(url: string) {
     <div class="hero-section">
       <div class="hero-logo">
         <svg width="72" height="72" viewBox="0 0 72 72" fill="none">
-          <rect x="4" y="4" width="64" height="64" rx="16" fill="var(--sl-primary)" opacity="0.1" />
-          <rect x="12" y="12" width="48" height="48" rx="12" fill="var(--sl-primary)" opacity="0.2" />
-          <rect x="22" y="22" width="28" height="28" rx="6" fill="var(--sl-primary)" opacity="0.4" />
-          <rect x="28" y="28" width="16" height="16" rx="3" fill="var(--sl-primary)" />
+          <rect x="4" y="4" width="64" height="64" rx="18" fill="var(--sl-primary)" opacity="0.1" />
+          <path d="M24.5 24.5a11.5 11.5 0 0 0 0 23h9.5v-23z" fill="var(--sl-primary)" />
+          <path d="M38 24.5v23h9.5a11.5 11.5 0 0 0 0-23z" fill="var(--sl-primary)" opacity="0.45" />
         </svg>
       </div>
       <h1 class="hero-title">Ibuprofen Loader</h1>

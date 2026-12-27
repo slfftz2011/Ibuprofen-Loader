@@ -16,7 +16,7 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { name: "home", path: "/", icon: "home", label: "首页", group: "main" },
-  { name: "components", path: "/components", icon: "package", label: "组件管理", group: "main" },
+  { name: "components", path: "/components", icon: "box", label: "组件管理", group: "main" },
   { name: "inject", path: "/inject", icon: "zap", label: "注入", group: "main" },
   { name: "settings", path: "/settings", icon: "sliders", label: "设置", group: "system" },
   { name: "about", path: "/about", icon: "info", label: "关于", group: "system" },
@@ -35,14 +35,18 @@ function isActive(path: string): boolean {
 }
 
 const iconMap: Record<string, string> = {
-  home: "M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0a1 1 0 01-1-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 01-1 1",
-  plus: "M12 4v16m8-8H4",
-  terminal: "M4 17l6-6-6-6m8 14h8",
-  settings: "M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4",
-  users: "M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z",
-  sliders: "M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4",
-  info: "M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z",
-  chevron: "M15 19l-7-7 7-7",
+  // 首页（Lucide house）
+  home: "M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8 M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
+  // 组件管理（Lucide box 盒子）
+  box: "M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z M3.3 7h17.4 M12 22V12",
+  // 注入（Lucide zap 闪电）
+  zap: "M13 2 3 14h9l-1 8 10-12h-9l1-8z",
+  // 设置（Lucide sliders-horizontal 水平滑块）
+  sliders: "M21 4h-7 M10 4H3 M21 12h-9 M8 12H3 M21 20h-5 M12 20H3 M14 2v4 M8 10v4 M16 18v4",
+  // 关于（Lucide info）
+  info: "M12 16v-4 M12 8h.01 M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z",
+  // 收起侧栏（Lucide chevrons-left 双箭头）
+  chevrons: "M11 17l-5-5 5-5 M18 17l-5-5 5-5",
 };
 </script>
 
@@ -51,9 +55,9 @@ const iconMap: Record<string, string> = {
     <div class="sidebar-logo" @click="navigateTo('/')">
       <div class="logo-icon">
         <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
-          <rect x="2" y="2" width="24" height="24" rx="6" fill="var(--sl-primary)" opacity="0.15"/>
-          <rect x="6" y="6" width="16" height="16" rx="3" fill="var(--sl-primary)" opacity="0.3"/>
-          <rect x="10" y="10" width="8" height="8" rx="2" fill="var(--sl-primary)"/>
+          <rect x="2" y="2" width="24" height="24" rx="7" fill="var(--sl-primary)" opacity="0.12"/>
+          <path d="M9.5 9.5a4.5 4.5 0 0 0 0 9h3.75v-9z" fill="var(--sl-primary)"/>
+          <path d="M14.75 9.5v9h3.75a4.5 4.5 0 0 0 0-9z" fill="var(--sl-primary)" opacity="0.45"/>
         </svg>
       </div>
       <transition name="fade">
@@ -88,7 +92,7 @@ const iconMap: Record<string, string> = {
     <div class="sidebar-footer">
       <div class="nav-item collapse-btn" @click="ui.toggleSidebar()">
         <svg class="nav-icon" :style="{ transform: ui.sidebarCollapsed ? 'rotate(180deg)' : '' }" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <path :d="iconMap.chevron" />
+          <path :d="iconMap.chevrons" />
         </svg>
         <transition name="fade">
           <span v-if="!ui.sidebarCollapsed" class="nav-label">收起侧栏</span>
