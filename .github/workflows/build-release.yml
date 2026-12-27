@@ -90,13 +90,17 @@ jobs:
           curl.exe -L --retry 3 -o $cab $url
           $extractDir = "$env:RUNNER_TEMP\webview2"
           New-Item -ItemType Directory -Force -Path $extractDir | Out-Null
-          expand.exe -F:* $cab $extractDir
+          expand.exe "-F:*" $cab $extractDir
           $runtimeDir = Get-ChildItem -Path $extractDir -Directory | Where-Object { $_.Name -like 'Microsoft.WebView2.FixedVersionRuntime*' } | Select-Object -First 1
-          if (-not $runtimeDir) { throw "WebView2 runtime dir not found after expand" }
+          if ($runtimeDir) {
+            $srcDir = $runtimeDir.FullName
+          } else {
+            $srcDir = $extractDir
+          }
           $targetDir = "src-tauri/WebView2"
           New-Item -ItemType Directory -Force -Path $targetDir | Out-Null
-          Copy-Item -Recurse -Force "$($runtimeDir.FullName)/*" $targetDir/
-          Write-Host "WebView2 runtime ready under $targetDir:"
+          Copy-Item -Recurse -Force "$srcDir/*" $targetDir/
+          Write-Host "WebView2 runtime ready under ${targetDir}:"
           Get-ChildItem $targetDir | Select-Object -First 10 | ForEach-Object { Write-Host "  $($_.Name)" }
 
       - name: Build Windows installers
