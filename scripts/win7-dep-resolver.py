@@ -16,10 +16,14 @@ win7-dep-resolver.py —— Win7 兼容依赖链解析器
 用法：
   python3 scripts/win7-dep-resolver.py                 # 使用默认 cargo 解析
   python3 scripts/win7-dep-resolver.py --cargo 1.99.1  # 指定工具链
+  python3 scripts/win7-dep-resolver.py --platform x86_64-pc-windows-msvc  # 指定目标平台
   python3 scripts/win7-dep-resolver.py --json /path/to/metadata.json  # 复用已导出 JSON
   python3 scripts/win7-dep-resolver.py --apply         # 自动执行 pin 命令（危险，需确认）
 
 说明：MSRV 阈值默认 1.77.2（Rust 1.77.2 是最后一个内置 Win7 支持的版本）。
+      默认用 `--filter-platform x86_64-pc-windows-msvc` 只解析 Windows x64 平台依赖图，
+      因为 wasm32-wasi-p2 等专属依赖（wasip2/wit-bindgen/r-efi）不参与 Windows 构建，
+      全平台解析会把它们误判为坏依赖（wit-bindgen 0.57 是 edition2024，但根本不会被编译）。
       crates.io 查询结果缓存在 /tmp/cratesio_cache/ 下，可离线重跑。
 """
 
@@ -155,6 +159,8 @@ def load_metadata(args):
         with open(args.json, encoding="utf-8") as f:
             return json.load(f)
     cmd = [args.cargo, "metadata", "--format-version", "1"]
+    if args.platform:
+        cmd += ["--filter-platform", args.platform]
     print(f"$ {' '.join(cmd)}", file=sys.stderr)
     out = subprocess.run(cmd, capture_output=True, text=True, check=False)
     if out.returncode != 0:
@@ -223,6 +229,8 @@ def main():
     ap = argparse.ArgumentParser(description="Win7 兼容依赖链解析器")
     ap.add_argument("--cargo", default="cargo", help="cargo 命令（可带工具链，如 +1.99.1）")
     ap.add_argument("--json", default=None, help="直接读已导出的 metadata JSON，跳过 cargo")
+    ap.add_argument("--platform", default="x86_64-pc-windows-msvc",
+                    help="目标平台（用于 --filter-platform，空串表示全平台）")
     ap.add_argument("--apply", action="store_true", help="自动执行 cargo update 命令")
     args = ap.parse_args()
 
