@@ -69,7 +69,7 @@ python3 scripts/win7-dep-resolver.py --json /tmp/meta.json
 判定标准：`edition ∈ {2015,2018,2021}` 且 `rust-version ≤ 1.77.2`（或未声明）。查询结果缓存于 `/tmp/cratesio_cache/`。
 
 ### 6. 前端 `package.json`
-`@tauri-apps/api` / `@tauri-apps/cli` 对齐 `~2.10.2`，插件对齐后端版本。
+`@tauri-apps/api` / `@tauri-apps/cli` / 插件使用 `^2` 宽松约束（npm 的 `@tauri-apps/*` 版本号与 Rust crate 并不同步——Rust 有 `2.10.2`，但 npm 侧 `2.10.x` 只有 `2.10.0/2.10.1`，硬写 `~2.10.2` 会导致 `npm ci` 报 `ETARGET`）。前端 JS 包不受 Win7/MSRV 约束，`^2` 即可与后端 `tauri 2.10.2` 兼容。
 
 ## 四、仍未完成（仅剩 Windows 环境收尾）
 
