@@ -81,6 +81,24 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
+      - name: Download WebView2 109 fixed runtime (Win7)
+        shell: pwsh
+        run: |
+          $cab = "Microsoft.WebView2.FixedVersionRuntime.109.0.1518.78.x64.cab"
+          $url = "https://github.com/westinyang/WebView2RuntimeArchive/releases/download/109.0.1518.78/$cab"
+          Write-Host "Downloading $url"
+          curl.exe -L --retry 3 -o $cab $url
+          $extractDir = "$env:RUNNER_TEMP\webview2"
+          New-Item -ItemType Directory -Force -Path $extractDir | Out-Null
+          expand.exe -F:* $cab $extractDir
+          $runtimeDir = Get-ChildItem -Path $extractDir -Directory | Where-Object { $_.Name -like 'Microsoft.WebView2.FixedVersionRuntime*' } | Select-Object -First 1
+          if (-not $runtimeDir) { throw "WebView2 runtime dir not found after expand" }
+          $targetDir = "src-tauri/WebView2"
+          New-Item -ItemType Directory -Force -Path $targetDir | Out-Null
+          Copy-Item -Recurse -Force "$($runtimeDir.FullName)/*" $targetDir/
+          Write-Host "WebView2 runtime ready under $targetDir:"
+          Get-ChildItem $targetDir | Select-Object -First 10 | ForEach-Object { Write-Host "  $($_.Name)" }
+
       - name: Build Windows installers
         run: npm run tauri build -- --bundles nsis
 
