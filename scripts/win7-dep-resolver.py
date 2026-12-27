@@ -35,6 +35,15 @@ MSRV_LIMIT = (1, 77, 2)
 CACHE_DIR = "/tmp/cratesio_cache"
 UA = "win7-dep-resolver/1.0 (ibuprofen-loader)"
 
+# 已知「声明 MSRV 有误」的 crate：作者在 Cargo.toml 里声明的 rust-version 合规，
+# 但实际代码用了更新 Rust 才稳定的 API（这类问题 `cargo metadata` 无法发现，
+# 只有真正编译到才会报 E0658）。这里给出它们真正兼容 Rust 1.77.2 的最高版本，
+# 解析器会额外把「当前版本 > 该阈值」的视为坏依赖并给出降级建议。
+KNOWN_BAD_DECLARATIONS = {
+    # 5.3.0+ 在 windows.rs 使用 std::path::absolute（Rust 1.79 才稳定）
+    "open": "5.2.0",
+}
+
 # ----------------------------------------------------------------------------
 # 版本工具
 # ----------------------------------------------------------------------------
@@ -72,6 +81,23 @@ def edition_ok(e):
     if not e:
         return True  # 缺省即 2015
     return e in ("2015", "2018", "2021")
+
+
+def within_known_bad(name: str, num: str):
+    """该版本是否 <= 「声明有误」crate 的真实安全版本。"""
+    cap = KNOWN_BAD_DECLARATIONS.get(name)
+    if cap is None:
+        return True
+    return _split(num)[:3] <= _split(cap)[:3]
+
+
+def actually_compatible(name: str, num: str, edition, rust_version):
+    """综合 edition / MSRV / 已知声明有误 判断一个版本是否真正兼容 Rust 1.77.2。"""
+    return (
+        edition_ok(edition)
+        and msrv_le(rust_version)
+        and within_known_bad(name, num)
+    )
 
 
 # ----------------------------------------------------------------------------
@@ -113,7 +139,7 @@ def compatible_versions(name: str):
         allv.append(num)
         if v.get("yanked"):
             continue
-        if edition_ok(v.get("edition")) and msrv_le(v.get("rust_version")):
+        if actually_compatible(name, num, v.get("edition"), v.get("rust_version")):
             comp.append(num)
     comp.sort(key=semver_key, reverse=True)
     allv.sort(key=semver_key, reverse=True)
@@ -138,24 +164,27 @@ def load_metadata(args):
 
 
 def find_bad(md):
-    bad_edition, bad_msrv = [], []
+    bad_edition, bad_msrv, bad_decl = [], [], []
     for p in md["packages"]:
         if not edition_ok(p.get("edition")):
             bad_edition.append(p)
         elif not msrv_le(p.get("rust_version")):
             bad_msrv.append(p)
-    return bad_edition, bad_msrv
+        elif not within_known_bad(p["name"], p["version"]):
+            bad_decl.append(p)
+    return bad_edition, bad_msrv, bad_decl
 
 
 def report(md, args):
-    bad_edition, bad_msrv = find_bad(md)
+    bad_edition, bad_msrv, bad_decl = find_bad(md)
     print(f"依赖总数: {len(md['packages'])}")
     print(f"edition2024 坏依赖: {len(bad_edition)}")
     print(f"MSRV>{'.'.join(map(str, MSRV_LIMIT))} 坏依赖: {len(bad_msrv)}")
+    print(f"声明 MSRV 有误（实际用了新 API）坏依赖: {len(bad_decl)}")
     print()
 
     seen = {}
-    for p in bad_edition + bad_msrv:
+    for p in bad_edition + bad_msrv + bad_decl:
         seen[p["name"]] = p
 
     for name, p in sorted(seen.items()):
@@ -166,7 +195,14 @@ def report(md, args):
         same_major = [v for v in comp if _split(v)[0] == cur_major]
         latest_comp = comp[0] if comp else None
         latest_same_major = same_major[0] if same_major else None
-        print(f"### {name}  当前 {cur}  (edition={p.get('edition')}, rust={p.get('rust_version')})")
+        tag = ""
+        if not edition_ok(p.get("edition")):
+            tag = "edition2024"
+        elif not msrv_le(p.get("rust_version")):
+            tag = f"MSRV={p.get('rust_version')}"
+        elif not within_known_bad(name, cur):
+            tag = f"声明MSRV={p.get('rust_version')}但实际用了新API(>={KNOWN_BAD_DECLARATIONS[name]})"
+        print(f"### {name}  当前 {cur}  [{tag}]")
         if not comp:
             print("    !! 无兼容版本（全部 >= edition2024 或 MSRV 过高），需换替代 crate 或接受非 Win7")
             continue

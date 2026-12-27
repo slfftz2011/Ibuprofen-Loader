@@ -6,7 +6,7 @@
 
 1. **Tauri 本身支持 Win7**：`tauri 2.10.2` 是最后一个 MSRV 为 `1.77.2` 的版本（`2.12` 起官方放弃 Win7，MSRV 提到 1.90）。
 2. **真正的问题不在 Tauri 版本，而在依赖冻结**：2026 年的 `cargo update` 会把大量传递依赖拉到 `edition2024` / MSRV `1.82~1.94` 的新版本，而这些版本 **cargo 1.77.2 连 manifest 都解析不了**（`feature edition2024 is required`）。
-3. **本分支现已完成全量依赖冻结**：`Cargo.lock` 内 **580 个包**全部满足 `edition <= 2021` 且 `rust-version <= 1.77.2`（或未声明），并已用 `cargo +1.77.2 metadata` 实测可完整解析（exit 0）。
+3. **本分支现已完成全量依赖冻结**：`Cargo.lock` 内 **581 个包**全部满足 `edition <= 2021` 且 `rust-version <= 1.77.2`（或未声明），并已用 `cargo +1.77.2 metadata` 实测可完整解析（exit 0）。
 
 ## 二、三个硬约束（缺一不可）
 
@@ -33,6 +33,7 @@
 | `tauri` | `=2.10.2` | 1.77.2 | 最后支持 Win7 的 Tauri 版本 |
 | `tauri-build` | `=2.6.3` | 1.77.2 | 2.7.0 起 MSRV 提到 1.90 |
 | `tauri-plugin-opener` | `=2.2.0` | — | zbus 4.4（配合 async-io 降级） |
+| `open` | `=5.2.0` | 声明 1.62，**实际 1.79** | 5.3.0+ 用了 `std::path::absolute`（见第六节第 5 条） |
 | `tauri-plugin-dialog` | `=2.6.0` | 1.77.2 | |
 | `tauri-plugin-fs` | `=2.5.0` | 1.77.2 | |
 | `tauri-plugin-shell` | `=2.3.0` | 1.77.2 | 2.5.0 起 MSRV 1.90 |
@@ -66,7 +67,7 @@ cargo +1.99.1 metadata --format-version 1 > /tmp/meta.json
 python3 scripts/win7-dep-resolver.py --json /tmp/meta.json
 ```
 
-判定标准：`edition ∈ {2015,2018,2021}` 且 `rust-version ≤ 1.77.2`（或未声明）。查询结果缓存于 `/tmp/cratesio_cache/`。
+判定标准：`edition ∈ {2015,2018,2021}` 且 `rust-version ≤ 1.77.2`（或未声明）。另内置 `KNOWN_BAD_DECLARATIONS` 名单（如 `open`），识别「声明 MSRV 合规但实际用了更新 Rust API」的依赖。查询结果缓存于 `/tmp/cratesio_cache/`。
 
 ### 6. 前端 `package.json`
 `@tauri-apps/api` / `@tauri-apps/cli` / 插件使用 `^2` 宽松约束（npm 的 `@tauri-apps/*` 版本号与 Rust crate 并不同步——Rust 有 `2.10.2`，但 npm 侧 `2.10.x` 只有 `2.10.0/2.10.1`，硬写 `~2.10.2` 会导致 `npm ci` 报 `ETARGET`）。前端 JS 包不受 Win7/MSRV 约束，`^2` 即可与后端 `tauri 2.10.2` 兼容。
@@ -129,6 +130,7 @@ npm run tauri build
 | indexmap | 2.11.4 | 2021 | ≤1.77 |
 | reqwest | 0.12.28 / 0.13.3 | 2021 | 1.64 |
 | native-tls | 0.2.13 | 2021 | ≤1.77 |
+| open | 5.2.0 | 2018 | 声明 1.62，实际 ≤1.77（5.3.0+ 用 1.79 API） |
 | openssl | 0.10.78 | 2021 | ≤1.77 |
 | tokio | 1.48.0 | 2021 | 1.71 |
 | uuid | 1.19.0 | 2021 | 1.63 |
@@ -149,3 +151,4 @@ npm run tauri build
 2. **windows-sys 链**：`tauri-plugin-opener → zbus → async-io 2.7 → windows-sys 0.101`（edition2024）。→ 降级 `async-io 2.6.0` / `async-signal 0.2.13` / `polling 3.11.0`。
 3. **wit-bindgen 链**：`getrandom 0.3.4 → wasip2 → wit-bindgen 0.57`（edition2024，wasm32-wasi-p2 only）。→ 降级 `getrandom 0.3.1`（改用 `wasi 0.13`，不再依赖 wasip2）。
 4. **wasm-bindgen 链**：`js-sys/web-sys/wasm-bindgen` 最新版 MSRV 1.81。→ `Cargo.toml` 目标级精确 pin。
+5. **open 链（声明 MSRV 有误）**：`tauri-plugin-opener 2.2.0 → open ^5`，`open 5.3.0` 起在 `windows.rs` 使用 `std::path::absolute`（Rust 1.79 才稳定），但作者声明 MSRV 仍是 1.62，`cargo metadata` 无法发现，直到真正编译到才报 `E0658`。→ 显式 pin `open = "=5.2.0"`，并在 `scripts/win7-dep-resolver.py` 加入 `KNOWN_BAD_DECLARATIONS` 名单，防止这类「声明合规、实际不兼容」的依赖再次漏网。
