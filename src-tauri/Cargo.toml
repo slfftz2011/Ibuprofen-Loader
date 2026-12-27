@@ -22,6 +22,9 @@ ibuprofen-core = { path = "core" }
 # tauri 2.10.2 是最后一个 MSRV=1.77.2 的版本（2.12 起官方放弃 Win7）
 tauri = { version = "=2.10.2", features = [] }
 tauri-plugin-opener = "=2.2.0"
+# open 5.3.0+ 实际使用 Rust 1.79 才稳定的 std::path::absolute（作者声明 MSRV=1.62 有误），
+# 冻结到 5.2.0 以兼容 Rust 1.77.2（tauri-plugin-opener 的传递依赖）
+open = "=5.2.0"
 tauri-plugin-dialog = "=2.6.0"
 tauri-plugin-fs = "=2.5.0"
 tauri-plugin-shell = "=2.3.0"
