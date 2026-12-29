@@ -1,10 +1,11 @@
 //! 网易我的世界目录结构解析。
 //!
-//! 网易版存在两套 `.minecraft` 路径（依据 Koud-Wind 的 `删除网易强装模组.bat` 与 README）：
+//! 网易版存在两套游戏实例目录（依据 Koud-Wind 的 `删除网易强装模组.bat` 与 README）：
 //!
 //! - **Forge**（1.21.0 及以前）：`<DownloadPath>\Game\.minecraft\`
-//! - **NeoForge**（1.21.8 起）：`<DownloadPath>\netease_minecraft_neoforge\`（精确的
-//!   `.minecraft` 子层级需实机确认，本模块提供合理默认值，见 [`GamePaths::minecraft_dir`]）
+//! - **NeoForge**（1.21.8 起）：`<DownloadPath 的父目录>\netease_minecraft_neoforge\`
+//!   —— 该目录与 `MCLDownload` 平级、位于其父目录下，且**本身即实例根目录**（直接含
+//!   `mods`/`config`/`logs`），无 `.minecraft` 子层。
 //!
 //! 其中 `<DownloadPath>` 为注册表 `HKCU\Software\Netease\MCLauncher\DownloadPath`，指向
 //! `\MCLDownload` 根目录。
@@ -54,17 +55,18 @@ impl GamePaths {
         self.download_root.join("Game").join(".minecraft")
     }
 
-    /// NeoForge 版根目录：`<root>\netease_minecraft_neoforge`。
-    pub fn neoforge_root_dir(&self) -> PathBuf {
-        self.download_root.join("netease_minecraft_neoforge")
-    }
-
-    /// NeoForge 版 `.minecraft` 目录：`<root>\netease_minecraft_neoforge\.minecraft`。
+    /// NeoForge 版实例目录（等价于 `.minecraft`）：`<root 父目录>\netease_minecraft_neoforge`。
     ///
-    /// 注意：网易 NeoForge 版目录的精确层级尚未实机确认，此方法提供默认假设值；确认后
-    /// 只需在此处调整。
+    /// 网易 NeoForge 版（1.21.8 起）的实例目录位于下载根目录 `MCLDownload` 的**父目录**下、
+    /// 与其平级（例如 `D:\MCLDownload` → `D:\netease_minecraft_neoforge`），而不是在
+    /// `MCLDownload` 内部；且该目录本身即实例根目录（直接含 `mods`/`config`/`logs`），
+    /// 无 `.minecraft` 子层。
     pub fn neoforge_minecraft_dir(&self) -> PathBuf {
-        self.neoforge_root_dir().join(".minecraft")
+        self.download_root
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .map(|p| p.join("netease_minecraft_neoforge"))
+            .unwrap_or_else(|| PathBuf::from("netease_minecraft_neoforge"))
     }
 
     /// 按加载器返回对应 `.minecraft` 目录。
