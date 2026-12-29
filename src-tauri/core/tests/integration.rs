@@ -206,17 +206,15 @@ fn resolves_forge_paths() {
 
 #[test]
 fn resolves_neoforge_paths() {
-    let root = std::path::PathBuf::from("Netease");
+    // 用带父目录的路径模拟真实场景：netease_minecraft_neoforge 位于 MCLDownload 的父目录下，
+    // 且该目录本身即实例根目录（无 .minecraft 子层）。
+    let root = std::path::PathBuf::from("games").join("MCLDownload");
     let paths = GamePaths::new(&root);
-    assert_eq!(
-        paths.neoforge_root_dir(),
-        root.join("netease_minecraft_neoforge")
-    );
+    let neoforge_dir = std::path::PathBuf::from("games").join("netease_minecraft_neoforge");
+    assert_eq!(paths.neoforge_minecraft_dir(), neoforge_dir);
     assert_eq!(
         paths.mods_dir(ModLoader::NeoForge),
-        root.join("netease_minecraft_neoforge")
-            .join(".minecraft")
-            .join("mods")
+        neoforge_dir.join("mods")
     );
 }
 
