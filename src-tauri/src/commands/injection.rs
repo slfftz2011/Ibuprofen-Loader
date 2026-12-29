@@ -1,99 +1,76 @@
-use crate::services::injector::Injector;
+use std::path::PathBuf;
+
+use ibuprofen_core::{ContentKind, GameVersion};
 use serde::{Deserialize, Serialize};
 
+use crate::services::injector::{InjectEntry, Injector};
+
+/// 注入请求：目标版本 + 勾选的组件。
 #[derive(Debug, Serialize, Deserialize)]
-pub struct InjectionRequest {
-    pub component_path: String,
-    pub game_path: String,
+#[serde(rename_all = "camelCase")]
+pub struct InjectRequest {
+    /// 网易下载根目录（注册表 `DownloadPath`，指向 `\MCLDownload`）。
+    pub download_root: String,
+    /// 目标游戏版本字符串，如 `"1.21.11"`。
+    pub version: String,
+    /// 用户勾选的组件。
+    pub components: Vec<SelectedComponent>,
 }
 
+/// 勾选的单个组件：内容类型 + 组件库内源目录。
 #[derive(Debug, Serialize, Deserialize)]
-pub struct InjectionResult {
+pub struct SelectedComponent {
+    /// 内容类型：`mods` / `config` / `resourcepacks`。
+    pub kind: String,
+    /// 组件库内该版本目录的绝对路径。
+    pub path: String,
+}
+
+/// 注入结果。
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InjectResult {
     pub success: bool,
     pub message: String,
-    pub backup_path: Option<String>,
-}
-
-#[derive(Debug, Serialize, Deserialize)]
-pub struct BackupResult {
-    pub success: bool,
-    pub backup_path: Option<String>,
-    pub error: Option<String>,
+    pub target_version: Option<String>,
+    pub cache_dir: Option<String>,
+    pub loader: Option<String>,
+    pub copied_files: u64,
+    pub removed_official_mods: u64,
 }
 
 #[tauri::command]
-pub async fn start_injection(request: InjectionRequest) -> Result<InjectionResult, String> {
-    let injector = Injector::new();
-    let result = injector
-        .start_injection(&request.component_path, &request.game_path)
-        .await;
+pub async fn inject_components(request: InjectRequest) -> Result<InjectResult, String> {
+    let version = GameVersion::parse(&request.version).map_err(|e| e.to_string())?;
 
-    match result {
-        Ok(backup_path) => Ok(InjectionResult {
-            success: true,
-            message: "注入成功".to_string(),
-            backup_path: Some(backup_path),
-        }),
-        Err(e) => Ok(InjectionResult {
-            success: false,
-            message: e.to_string(),
-            backup_path: None,
-        }),
+    let mut entries: Vec<InjectEntry> = Vec::with_capacity(request.components.len());
+    for c in &request.components {
+        let kind = ContentKind::parse(&c.kind)
+            .ok_or_else(|| format!("未知内容类型: {}", c.kind))?;
+        entries.push(InjectEntry {
+            kind,
+            source: PathBuf::from(&c.path),
+        });
     }
-}
 
-#[tauri::command]
-pub async fn backup_directories(game_path: String) -> Result<BackupResult, String> {
-    let injector = Injector::new();
-    let result = injector.backup_directories(&game_path).await;
-
-    match result {
-        Ok(backup_path) => Ok(BackupResult {
-            success: true,
-            backup_path: Some(backup_path),
-            error: None,
-        }),
-        Err(e) => Ok(BackupResult {
-            success: false,
-            backup_path: None,
-            error: Some(e.to_string()),
-        }),
+    if entries.is_empty() {
+        return Err("未勾选任何组件".to_string());
     }
-}
 
-#[tauri::command]
-pub async fn wait_for_game_launch(timeout_secs: u64) -> Result<bool, String> {
     let injector = Injector::new();
-    Ok(injector.wait_for_game_launch(timeout_secs).await)
-}
-
-#[tauri::command]
-pub async fn copy_files_to_game(
-    source_mods: String,
-    source_config: String,
-    source_resourcepacks: String,
-    game_path: String,
-) -> Result<InjectionResult, String> {
-    let injector = Injector::new();
-    let result = injector
-        .copy_files_to_game(
-            &source_mods,
-            &source_config,
-            &source_resourcepacks,
-            &game_path,
-        )
-        .await;
-
-    match result {
-        Ok(_) => Ok(InjectionResult {
+    match injector.inject(&request.download_root, version, &entries).await {
+        Ok(report) => Ok(InjectResult {
             success: true,
-            message: "文件复制成功".to_string(),
-            backup_path: None,
+            message: format!(
+                "已注入 {} 个文件到 cache\\game\\{}（{}）",
+                report.copied_files, report.cache_dir, report.loader
+            ),
+            target_version: Some(report.target_version),
+            cache_dir: Some(report.cache_dir),
+            loader: Some(report.loader),
+            copied_files: report.copied_files,
+            removed_official_mods: report.removed_official_mods,
         }),
-        Err(e) => Ok(InjectionResult {
-            success: false,
-            message: e.to_string(),
-            backup_path: None,
-        }),
+        Err(e) => Err(e.to_string()),
     }
 }

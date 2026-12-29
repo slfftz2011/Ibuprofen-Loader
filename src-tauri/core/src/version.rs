@@ -215,6 +215,32 @@ impl VersionProfile {
         }
     }
 
+    /// 由 cache 覆盖目录名（如 `"V_1_21_11"`）反查档案。
+    ///
+    /// 组件库按「类型 / 版本目录」两层组织，版本目录名即网易 cache 目录名（`V_1_??`），
+    /// 本方法把目录名映射回唯一的 [`VersionProfile`]（版本 + 加载器）。
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ibuprofen_core::{GameVersion, ModLoader, VersionProfile};
+    ///
+    /// let p = VersionProfile::from_cache_dir("V_1_21_11").unwrap();
+    /// assert_eq!(p.version, GameVersion::V1_21_11);
+    /// assert_eq!(p.loader, ModLoader::NeoForge);
+    /// assert!(VersionProfile::from_cache_dir("V_1_99").is_err());
+    /// ```
+    pub fn from_cache_dir(cache_dir: &str) -> Result<Self, CoreError> {
+        let cache_dir = cache_dir.trim();
+        for version in GameVersion::all() {
+            let profile = Self::of(*version);
+            if profile.cache_dir == cache_dir {
+                return Ok(profile);
+            }
+        }
+        Err(CoreError::UnknownCacheDir(cache_dir.to_string()))
+    }
+
     /// 判断某加载器是否与该版本兼容。
     pub fn supports_loader(self, loader: ModLoader) -> bool {
         self.loader == loader

@@ -15,6 +15,10 @@ pub enum CoreError {
     #[error("无法识别的模组加载器: {0}")]
     UnknownModLoader(String),
 
+    /// 无法识别的 cache 覆盖目录名。
+    #[error("无法识别的 cache 覆盖目录: {0}")]
+    UnknownCacheDir(String),
+
     /// 模组声明的加载器/版本与目标不兼容。
     #[error("模组与目标版本或加载器不兼容: {0}")]
     IncompatibleMod(String),

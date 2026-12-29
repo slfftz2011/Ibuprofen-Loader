@@ -1,16 +1,10 @@
 use crate::services::file_processor::FileProcessor;
-use serde::{Deserialize, Serialize};
 
-/// 组件以普通文件夹形式存放于 components 目录下，每个子文件夹即一个组件。
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ComponentInfo {
-    pub name: String,
-    pub path: String,
-    pub size: u64,
-}
+/// 组件单元（类型 + 版本目录），直接复用 service 层定义作为 IPC 返回类型。
+pub use crate::services::file_processor::ComponentItem;
 
 #[tauri::command]
-pub async fn scan_components() -> Result<Vec<ComponentInfo>, String> {
+pub async fn scan_components() -> Result<Vec<ComponentItem>, String> {
     Ok(FileProcessor::scan_components())
 }
 

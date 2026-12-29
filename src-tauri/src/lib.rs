@@ -36,14 +36,8 @@ pub fn run() {
             commands::file::scan_components,
             commands::file::get_components_directory,
             commands::file::check_or_create_components_dir,
-            // JSON parser commands
-            commands::json::load_list_json,
-            commands::json::verify_file_exists,
             // Injector commands
-            commands::injection::start_injection,
-            commands::injection::backup_directories,
-            commands::injection::wait_for_game_launch,
-            commands::injection::copy_files_to_game,
+            commands::injection::inject_components,
             // URL commands
             commands::url::open_url,
             // System commands
