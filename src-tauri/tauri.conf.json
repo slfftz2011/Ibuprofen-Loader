@@ -29,6 +29,9 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "resources": {
+      "resources/netease-mods/": "netease-mods/"
+    },
     "windows": {
       "webviewInstallMode": {
         "type": "fixedRuntime",

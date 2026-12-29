@@ -2,6 +2,7 @@ use std::path::PathBuf;
 
 use ibuprofen_core::{ContentKind, GameVersion};
 use serde::{Deserialize, Serialize};
+use tauri::Manager;
 
 use crate::services::injector::{InjectEntry, Injector};
 
@@ -37,16 +38,21 @@ pub struct InjectResult {
     pub loader: Option<String>,
     pub copied_files: u64,
     pub removed_official_mods: u64,
+    /// 已替换的第三方网易 mod jar 名（未注入 mods 时为 `None`）。
+    pub netease_mod: Option<String>,
 }
 
 #[tauri::command]
-pub async fn inject_components(request: InjectRequest) -> Result<InjectResult, String> {
+pub async fn inject_components(
+    app: tauri::AppHandle,
+    request: InjectRequest,
+) -> Result<InjectResult, String> {
     let version = GameVersion::parse(&request.version).map_err(|e| e.to_string())?;
 
     let mut entries: Vec<InjectEntry> = Vec::with_capacity(request.components.len());
     for c in &request.components {
-        let kind = ContentKind::parse(&c.kind)
-            .ok_or_else(|| format!("未知内容类型: {}", c.kind))?;
+        let kind =
+            ContentKind::parse(&c.kind).ok_or_else(|| format!("未知内容类型: {}", c.kind))?;
         entries.push(InjectEntry {
             kind,
             source: PathBuf::from(&c.path),
@@ -57,20 +63,45 @@ pub async fn inject_components(request: InjectRequest) -> Result<InjectResult, S
         return Err("未勾选任何组件".to_string());
     }
 
+    // 安装包内置资源目录（`$RESOURCE/netease-mods`）与下载缓存目录。
+    let resource_dir = app.path().resource_dir().map_err(|e| e.to_string())?;
+    let builtin_mods_dir = resource_dir.join("netease-mods");
+    let download_cache_dir = app
+        .path()
+        .app_data_dir()
+        .map_err(|e| e.to_string())?
+        .join("netease-mods");
+
     let injector = Injector::new();
-    match injector.inject(&request.download_root, version, &entries).await {
-        Ok(report) => Ok(InjectResult {
-            success: true,
-            message: format!(
+    match injector
+        .inject(
+            &request.download_root,
+            version,
+            &entries,
+            &builtin_mods_dir,
+            &download_cache_dir,
+        )
+        .await
+    {
+        Ok(report) => {
+            let mut message = format!(
                 "已注入 {} 个文件到 cache\\game\\{}（{}）",
                 report.copied_files, report.cache_dir, report.loader
-            ),
-            target_version: Some(report.target_version),
-            cache_dir: Some(report.cache_dir),
-            loader: Some(report.loader),
-            copied_files: report.copied_files,
-            removed_official_mods: report.removed_official_mods,
-        }),
+            );
+            if let Some(jar) = &report.netease_mod {
+                message.push_str(&format!("，官方联机 mod 已替换为 {}", jar));
+            }
+            Ok(InjectResult {
+                success: true,
+                message,
+                target_version: Some(report.target_version),
+                cache_dir: Some(report.cache_dir),
+                loader: Some(report.loader),
+                copied_files: report.copied_files,
+                removed_official_mods: report.removed_official_mods,
+                netease_mod: report.netease_mod,
+            })
+        }
         Err(e) => Err(e.to_string()),
     }
 }

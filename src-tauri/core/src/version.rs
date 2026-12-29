@@ -298,4 +298,24 @@ impl VersionProfile {
         let stem = file_name.strip_suffix(".jar").unwrap_or(file_name);
         stem.rsplit_once('@').is_some_and(|(_, tag)| tag == "0")
     }
+
+    /// 该版本第三方网易 mod 的下载地址（Koud-Wind 仓库 raw 分支）。
+    ///
+    /// 仓库按版本建子目录 `{version}/jar/{mod_jar}`，jar 名中的 `@` 需编码为 `%40`。
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ibuprofen_core::GameVersion;
+    ///
+    /// let url = GameVersion::V1_21_11.profile().netease_mod_url();
+    /// assert!(url.ends_with("/1.21.11/jar/12111%403%4016.jar"));
+    /// ```
+    pub fn netease_mod_url(self) -> String {
+        let version_dir = self.version.as_str();
+        let jar = self.mod_jar.replace('@', "%40");
+        format!(
+            "https://raw.githubusercontent.com/Koud-Wind/Netease-minecraft-LAN-connects-to-Server/main/{version_dir}/jar/{jar}"
+        )
+    }
 }

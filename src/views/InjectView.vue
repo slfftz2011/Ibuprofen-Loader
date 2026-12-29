@@ -124,6 +124,9 @@ async function startInject() {
           <span v-if="store.lastInjectResult.removedOfficialMods > 0">
             删除官方 mod：{{ store.lastInjectResult.removedOfficialMods }} 个
           </span>
+          <span v-if="store.lastInjectResult.neteaseMod">
+            已替换联机 mod：{{ store.lastInjectResult.neteaseMod }}
+          </span>
         </div>
       </div>
 
@@ -145,7 +148,7 @@ async function startInject() {
           </div>
           <div class="step">
             <div class="step-number">3</div>
-            <span>删除官方强装 mod（@0）</span>
+            <span>写入第三方联机 mod 并删除官方强装 mod（@0）</span>
           </div>
           <div class="step">
             <div class="step-number">4</div>

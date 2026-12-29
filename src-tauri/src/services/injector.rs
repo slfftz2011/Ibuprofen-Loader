@@ -6,6 +6,8 @@ use tracing::{info, warn};
 use ibuprofen_core::{ContentKind, GamePaths, GameVersion, VersionProfile};
 use walkdir::WalkDir;
 
+use crate::services::netease_mod::NeteaseModResolver;
+
 /// 一次注入的目标条目：内容类型 + 组件库内的源目录。
 #[derive(Debug, Clone)]
 pub struct InjectEntry {
@@ -21,6 +23,8 @@ pub struct InjectReport {
     pub loader: String,
     pub copied_files: u64,
     pub removed_official_mods: u64,
+    /// 已写入的第三方网易 mod jar 名（未注入 mods 时为 [`None`]）。
+    pub netease_mod: Option<String>,
 }
 
 /// cache 注入器。
@@ -29,9 +33,10 @@ pub struct InjectReport {
 /// 进入对应版本时会把该目录整体覆盖到 `.minecraft`，因此**无需卡 timing 等待游戏启动**，
 /// 也无需直接复制文件夹到游戏目录。
 ///
-/// forge 与 neoforge 的差异由 [`VersionProfile`]（`V_1_??` → 版本 → 加载器）唯一决定：
-/// - cache 覆盖目录随版本不同（`V_1_20` 为 Forge，`V_1_21_11` 为 NeoForge）；
-/// - 清理官方强装 mod 时，`.minecraft` 路径按加载器路由（见 [`GamePaths`]）。
+/// 注入 mods 时额外执行「官方 mod 替换」：把第三方联机 mod（如 `12111@3@16.jar`）写入
+/// cache 覆盖目录的 `mods`，并删除目标 `.minecraft\mods` 里网易官方强装 mod（`@0`）。
+///
+/// forge 与 neoforge 的差异由 [`VersionProfile`]（`V_1_??` → 版本 → 加载器）唯一决定。
 pub struct Injector;
 
 impl Injector {
@@ -45,11 +50,15 @@ impl Injector {
     /// - `download_root`：注册表 `DownloadPath`（指向 `\MCLDownload` 根目录）。
     /// - `version`：目标游戏版本。
     /// - `entries`：勾选的组件（内容类型 + 源目录）。
+    /// - `builtin_mods_dir`：安装包内置第三方 mod 资源目录（`$RESOURCE/netease-mods`）。
+    /// - `download_cache_dir`：第三方 mod 下载缓存目录（`<app_data_dir>/netease-mods`）。
     pub async fn inject(
         &self,
         download_root: &str,
         version: GameVersion,
         entries: &[InjectEntry],
+        builtin_mods_dir: &Path,
+        download_cache_dir: &Path,
     ) -> Result<InjectReport> {
         let profile = VersionProfile::of(version);
         let paths = GamePaths::new(download_root);
@@ -74,17 +83,29 @@ impl Injector {
             );
         }
 
-        // 清理目标 .minecraft/mods 里的网易官方强装 mod（`@0`），防止其与第三方 mod
-        // 并存导致官方 mod 优先加载。仅 mods 需要此步骤。
-        let removed_official_mods = if entries
-            .iter()
-            .any(|e| e.kind == ContentKind::Mods)
-        {
+        // 替换网易官方强装 mod（`@0`）为第三方联机 mod：
+        // 1) 把第三方 mod jar 写入 `cache\game\V_1_??\mods`，随启动器覆盖注入；
+        // 2) 删除目标 `.minecraft\mods` 里的官方 `@0` mod，防止其优先加载。
+        let mut netease_mod = None;
+        let mut removed_official_mods = 0u64;
+        if entries.iter().any(|e| e.kind == ContentKind::Mods) {
+            let jar_path =
+                NeteaseModResolver::resolve(&profile, builtin_mods_dir, download_cache_dir)
+                    .await
+                    .context("解析第三方网易 mod 失败")?;
+            let dest_mods = paths.cache_override_mods_dir(&profile);
+            Self::copy_file(&jar_path, &dest_mods)
+                .context("写入第三方网易 mod 失败")?;
+            netease_mod = Some(profile.mod_jar.to_string());
+            info!(
+                "已写入第三方网易 mod: {} -> {}",
+                jar_path.display(),
+                dest_mods.display()
+            );
+
             let mods_dir = paths.mods_dir(profile.loader);
-            Self::remove_official_mods(&mods_dir)
-        } else {
-            0
-        };
+            removed_official_mods = Self::remove_official_mods(&mods_dir);
+        }
 
         Ok(InjectReport {
             target_version: version.as_str().to_string(),
@@ -92,7 +113,18 @@ impl Injector {
             loader: profile.loader.as_str().to_string(),
             copied_files,
             removed_official_mods,
+            netease_mod,
         })
+    }
+
+    /// 复制单个文件到目标目录（保留原文件名）。
+    fn copy_file(src: &Path, dest_dir: &Path) -> Result<()> {
+        fs::create_dir_all(dest_dir)?;
+        let file_name = src
+            .file_name()
+            .ok_or_else(|| anyhow::anyhow!("无效文件路径: {}", src.display()))?;
+        fs::copy(src, dest_dir.join(file_name))?;
+        Ok(())
     }
 
     /// 把源目录内容复制到目标目录（合并，同名覆盖），返回复制的文件数。
@@ -126,7 +158,8 @@ impl Injector {
             return 0;
         }
 
-        let profile = VersionProfile::of(GameVersion::latest()); // is_official_mod 与版本无关
+        // is_official_mod 的判定与具体版本无关，取任意 profile 即可。
+        let profile = VersionProfile::of(GameVersion::latest());
         let mut removed = 0u64;
 
         for entry in WalkDir::new(mods_dir)

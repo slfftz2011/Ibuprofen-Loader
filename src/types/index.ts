@@ -49,6 +49,8 @@ export interface InjectResult {
   loader?: string;
   copiedFiles: number;
   removedOfficialMods: number;
+  /** 已替换的第三方网易 mod jar 名（未注入 mods 时无）。 */
+  neteaseMod?: string;
 }
 
 export interface GamePathResult {
