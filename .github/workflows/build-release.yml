@@ -109,6 +109,6 @@ jobs:
       - name: Upload artifacts to release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: 3.0.0-rc-2-win7
+          tag_name: 3.0.0-rc-3-win7
           files: |
             src-tauri/target/release/bundle/nsis/*.exe
