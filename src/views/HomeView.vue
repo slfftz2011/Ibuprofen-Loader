@@ -1,18 +1,21 @@
 <script setup lang="ts">
-import { ref, onMounted } from "vue";
+import { ref, computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import { useAppStore } from "../stores/app";
 import SLCard from "../components/common/SLCard.vue";
 import SLButton from "../components/common/SLButton.vue";
 import SLBadge from "../components/common/SLBadge.vue";
 import SLProgress from "../components/common/SLProgress.vue";
-import * as api from "../api/tauri";
 import type { GamePathResult } from "../types";
 
 const router = useRouter();
 const store = useAppStore();
 
-const gamePathStatus = ref<GamePathResult | null>(null);
+const gamePathStatus = computed<GamePathResult | null>(() => {
+  if (store.gamePath) return { path: store.gamePath };
+  if (store.error) return { error: store.error };
+  return null;
+});
 const isInitializing = ref(true);
 const actionError = ref<string | null>(null);
 
@@ -24,7 +27,7 @@ onMounted(async () => {
 
 async function initializeDashboard() {
   try {
-    gamePathStatus.value = await api.getGamePath();
+    await store.loadGamePath();
     await store.scanComponents();
   } catch (e) {
     actionError.value = "初始化失败: " + (e as Error).message;
@@ -125,10 +128,10 @@ function getNetworkVariant(): "success" | "warning" | "error" {
           <SLButton 
             variant="primary" 
             size="lg" 
-            @click="router.push(store.hasComponents ? '/inject' : '/components')"
-            :disabled="!store.isNetworkConnected || !store.hasGamePath"
+            @click="router.push('/components')"
+            :disabled="!store.hasGamePath"
           >
-            一键注入
+            组件注入
           </SLButton>
           <SLButton variant="secondary" size="lg" @click="router.push('/settings')">
             设置
@@ -148,7 +151,7 @@ function getNetworkVariant(): "success" | "warning" | "error" {
           </div>
           <div>
             <h4>组件目录</h4>
-            <p>将组件文件夹放入组件目录，点击“管理组件”扫描</p>
+            <p>组件库按「类型/版本目录」组织（如 mods/V_1_21_11），放入后点击“管理组件”扫描</p>
           </div>
         </div>
         <div class="tip-item">
@@ -159,7 +162,7 @@ function getNetworkVariant(): "success" | "warning" | "error" {
           </div>
           <div>
             <h4>启动游戏</h4>
-            <p>点击“一键注入”后启动网易我的世界，自动注入组件</p>
+            <p>勾选组件并注入后启动网易我的世界，启动器自动覆盖注入</p>
           </div>
         </div>
         <div class="tip-item">
@@ -169,8 +172,8 @@ function getNetworkVariant(): "success" | "warning" | "error" {
             </svg>
           </div>
           <div>
-            <h4>自动备份</h4>
-            <p>原 mods/config/resourcepacks 会自动备份到游戏目录/backup</p>
+            <h4>Cache 注入</h4>
+            <p>写入 cache 覆盖目录，无需卡 timing 复制文件夹</p>
           </div>
         </div>
       </div>
