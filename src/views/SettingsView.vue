@@ -126,7 +126,7 @@ onMounted(loadSettings);
           <div class="setting-row">
             <div class="setting-info">
               <span class="setting-label">组件目录</span>
-              <span class="setting-desc">放置 .COP 文件的目录，用于自动扫描与注入。</span>
+              <span class="setting-desc">组件库根目录，按「类型 / 版本目录」两层组织（如 mods/V_1_21_11），用于扫描与注入。</span>
             </div>
             <div class="input-lg">
               <SLInput

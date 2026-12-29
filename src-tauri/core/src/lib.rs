@@ -10,10 +10,12 @@
 //!
 //! 数据依据见仓库维护者整理的兼容矩阵（Koud-Wind/Netease-minecraft-LAN-connects-to-Server）。
 
+pub mod content;
 pub mod error;
 pub mod paths;
 pub mod version;
 
+pub use content::ContentKind;
 pub use error::CoreError;
 pub use paths::GamePaths;
 pub use version::{GameVersion, ModLoader, VersionProfile};

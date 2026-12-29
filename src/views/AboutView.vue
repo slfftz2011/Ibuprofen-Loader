@@ -15,10 +15,9 @@ function openUrl(url: string) {
     <div class="hero-section">
       <div class="hero-logo">
         <svg width="72" height="72" viewBox="0 0 72 72" fill="none">
-          <rect x="4" y="4" width="64" height="64" rx="16" fill="var(--sl-primary)" opacity="0.1" />
-          <rect x="12" y="12" width="48" height="48" rx="12" fill="var(--sl-primary)" opacity="0.2" />
-          <rect x="22" y="22" width="28" height="28" rx="6" fill="var(--sl-primary)" opacity="0.4" />
-          <rect x="28" y="28" width="16" height="16" rx="3" fill="var(--sl-primary)" />
+          <rect x="4" y="4" width="64" height="64" rx="18" fill="var(--sl-primary)" opacity="0.1" />
+          <path d="M24.5 24.5a11.5 11.5 0 0 0 0 23h9.5v-23z" fill="var(--sl-primary)" />
+          <path d="M38 24.5v23h9.5a11.5 11.5 0 0 0 0-23z" fill="var(--sl-primary)" opacity="0.45" />
         </svg>
       </div>
       <h1 class="hero-title">Ibuprofen Loader</h1>
@@ -29,27 +28,27 @@ function openUrl(url: string) {
         <span class="license-badge">MIT</span>
       </div>
       <p class="hero-desc">
-        现代化组件注入器，提供自动扫描、备份恢复、游戏路径检测与注入流程控制。
+        现代化组件注入器，提供类型/版本组件管理、cache 覆盖注入与 forge/neoforge 双路径支持。
       </p>
     </div>
 
     <SLCard title="核心功能">
       <div class="feature-grid">
         <div class="feature-item">
-          <h3>组件扫描</h3>
-          <p>自动识别 .COP 文件并展示组件详情。</p>
+          <h3>组件管理</h3>
+          <p>按「类型 / 版本目录」统一维护组件，注入时勾选所需组件。</p>
         </div>
         <div class="feature-item">
-          <h3>自动备份</h3>
-          <p>注入前备份 mods/config/resourcepacks，支持安全恢复。</p>
+          <h3>Cache 注入</h3>
+          <p>写入 cache 覆盖目录，启动器进入对应版本时自动注入，无需卡 timing。</p>
         </div>
         <div class="feature-item">
           <h3>游戏路径检测</h3>
           <p>读取网易 MC 安装路径，并支持手动覆盖。</p>
         </div>
         <div class="feature-item">
-          <h3>一键注入</h3>
-          <p>等待游戏启动并自动完成文件复制流程。</p>
+          <h3>双加载器支持</h3>
+          <p>自动区分 Forge 与 NeoForge 的版本与目录路径。</p>
         </div>
       </div>
     </SLCard>

@@ -1,6 +1,6 @@
 //! `ibuprofen-core` 集成测试：验证版本/加载器兼容矩阵与路径解析的公共 API。
 
-use ibuprofen_core::{GamePaths, GameVersion, ModLoader, VersionProfile};
+use ibuprofen_core::{ContentKind, GamePaths, GameVersion, ModLoader, VersionProfile};
 
 #[test]
 fn parses_all_game_versions() {
@@ -244,4 +244,68 @@ fn profile_is_stable_across_recomputes() {
         assert_eq!(version.profile(), VersionProfile::of(*version));
         assert_eq!(version.loader(), version.profile().loader);
     }
+}
+
+#[test]
+fn resolves_profile_from_cache_dir() {
+    assert_eq!(
+        VersionProfile::from_cache_dir("V_1_21_11").unwrap(),
+        VersionProfile::of(GameVersion::V1_21_11)
+    );
+    assert_eq!(
+        VersionProfile::from_cache_dir("V_1_20").unwrap(),
+        VersionProfile::of(GameVersion::V1_20_1)
+    );
+    assert_eq!(
+        VersionProfile::from_cache_dir("  V_1_12_2  ").unwrap(),
+        VersionProfile::of(GameVersion::V1_12_2)
+    );
+    assert!(VersionProfile::from_cache_dir("V_1_99").is_err());
+    assert!(VersionProfile::from_cache_dir("").is_err());
+}
+
+#[test]
+fn every_version_dir_roundtrips() {
+    for version in GameVersion::all() {
+        let profile = VersionProfile::of(*version);
+        let back = VersionProfile::from_cache_dir(profile.cache_dir).unwrap();
+        assert_eq!(back, profile, "cache dir {} should roundtrip", profile.cache_dir);
+    }
+}
+
+#[test]
+fn parses_content_kinds() {
+    assert_eq!(ContentKind::parse("mods"), Some(ContentKind::Mods));
+    assert_eq!(ContentKind::parse("Config"), Some(ContentKind::Config));
+    assert_eq!(ContentKind::parse("configs"), Some(ContentKind::Config));
+    assert_eq!(ContentKind::parse("resourcepacks"), Some(ContentKind::Resourcepacks));
+    assert_eq!(ContentKind::parse("other"), None);
+}
+
+#[test]
+fn content_kind_dir_names_match_game_layout() {
+    assert_eq!(ContentKind::Mods.dir_name(), "mods");
+    assert_eq!(ContentKind::Config.dir_name(), "config");
+    assert_eq!(ContentKind::Resourcepacks.dir_name(), "resourcepacks");
+    assert_eq!(ContentKind::all().len(), 3);
+}
+
+#[test]
+fn resolves_cache_kind_dirs() {
+    let root = std::path::PathBuf::from("MCLDownload");
+    let paths = GamePaths::new(&root);
+    let profile = VersionProfile::of(GameVersion::V1_21_11);
+    let base = root.join("cache").join("game").join("V_1_21_11");
+    assert_eq!(
+        paths.cache_override_kind_dir(&profile, ContentKind::Mods),
+        base.join("mods")
+    );
+    assert_eq!(
+        paths.cache_override_kind_dir(&profile, ContentKind::Config),
+        base.join("config")
+    );
+    assert_eq!(
+        paths.cache_override_kind_dir(&profile, ContentKind::Resourcepacks),
+        base.join("resourcepacks")
+    );
 }

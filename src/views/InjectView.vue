@@ -1,121 +1,158 @@
 <script setup lang="ts">
-import { ref, onMounted, computed } from "vue";
+import { computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import { useAppStore } from "../stores/app";
 import SLCard from "../components/common/SLCard.vue";
 import SLButton from "../components/common/SLButton.vue";
-import SLProgress from "../components/common/SLProgress.vue";
+import SLSelect from "../components/common/SLSelect.vue";
+import { GAME_VERSIONS } from "../types";
 
 const router = useRouter();
 const store = useAppStore();
 
-const isRunning = ref(false);
-const cancelRequested = ref(false);
+const versionOptions = GAME_VERSIONS.map((v) => ({
+  label: `${v.version}（${v.loader === "neoforge" ? "NeoForge" : "Forge"}）`,
+  value: v.version,
+}));
+
+const KIND_LABEL: Record<string, string> = {
+  mods: "模组",
+  config: "配置",
+  resourcepacks: "资源包",
+};
+
+const canInject = computed(
+  () =>
+    store.hasGamePath &&
+    store.selectedComponents.length > 0 &&
+    !store.isInjecting
+);
 
 onMounted(() => {
-  if (!store.extractedComponent || !store.gamePath) {
-    router.push('/components');
+  // 确保游戏路径已加载；未勾选组件则引导回组件管理
+  if (!store.gamePath) {
+    store.loadGamePath();
+  }
+  if (store.selectedComponents.length === 0 && store.components.length === 0) {
+    store.scanComponents();
   }
 });
 
-const canInject = computed(() => 
-  !!store.gamePath && !!store.extractedComponent && !!store.componentInfo && !store.isInjecting
-);
-
-async function startInjectProcess() {
+async function startInject() {
   if (!canInject.value) return;
-  
-  isRunning.value = true;
-  cancelRequested.value = false;
-  
-  try {
-    await store.startInjection();
-  } finally {
-    isRunning.value = false;
-  }
-}
-
-function requestCancel() {
-  cancelRequested.value = true;
-  // Note: actual cancel logic would need backend support
-}
-
-function goBack() {
-  router.push('/components');
+  await store.inject();
 }
 </script>
 
 <template>
   <div class="inject-view">
-    <SLCard title="模组注入" subtitle="自动备份 + 等待游戏启动 + 文件注入">
-      <div v-if="!store.componentInfo" class="loading-state">
-        <div class="spinner"></div>
-        <span>加载组件信息...</span>
+    <SLCard title="组件注入" subtitle="写入 cache 覆盖目录，启动器进入对应版本时自动注入">
+      <!-- Target version -->
+      <div class="section">
+        <label class="section-label">目标游戏版本</label>
+        <SLSelect
+          v-model="store.targetVersion"
+          :options="versionOptions"
+          class="version-select"
+        />
+        <p class="section-hint">
+          cache 目录：cache\game\{{ store.targetVersionOption?.cacheDir }}（{{ store.targetVersionOption?.loader }}）
+        </p>
       </div>
 
-      <div v-else class="inject-content">
-        <!-- Component Info -->
-        <div class="component-summary">
-          <h2>{{ store.componentInfo.name }}</h2>
-          <p class="component-version">版本 {{ store.componentInfo.version }} by {{ store.componentInfo.author }}</p>
-          <p class="component-desc">{{ store.componentInfo.description }}</p>
-          <div class="component-stats">
-            <span>文件: {{ store.componentInfo.files.length }} 个</span>
-            <span>游戏路径: {{ store.gamePath || '未配置' }}</span>
-          </div>
-        </div>
+      <!-- Selected components -->
+      <div class="section">
+        <label class="section-label">已勾选组件（{{ store.selectedComponents.length }}）</label>
 
-        <!-- Progress -->
-        <div class="progress-section" v-if="store.isInjecting">
-          <SLProgress :value="store.injectionProgress" size="lg" />
-          <div class="progress-text">
-            {{ store.injectionMessage }}
-          </div>
-          <div class="progress-time">
-            预计 {{ store.injectionProgress < 40 ? '2-3分钟' : '30秒内' }} 完成
-          </div>
-          <SLButton variant="danger" @click="requestCancel" :disabled="!cancelRequested">
-            取消注入 (谨慎)
+        <div v-if="store.selectedComponents.length === 0" class="empty-selection">
+          <p>尚未勾选组件。</p>
+          <SLButton variant="secondary" @click="router.push('/components')">
+            去组件管理勾选
           </SLButton>
         </div>
 
-        <!-- Control Buttons -->
-        <div v-else class="control-buttons">
-          <SLButton 
-            variant="primary" 
-            size="lg" 
-            @click="startInjectProcess"
-            :disabled="!canInject"
-            class="inject-btn"
+        <div v-else class="selected-list">
+          <div
+            v-for="item in store.selectedComponents"
+            :key="item.path"
+            class="selected-row"
           >
-            🚀 开始注入
-          </SLButton>
-          <div class="button-group">
-            <SLButton variant="ghost" @click="goBack">
-              ← 返回组件列表
-            </SLButton>
-            <SLButton variant="secondary" @click="router.push('/settings')">
-              检查设置
-            </SLButton>
+            <div class="selected-info">
+              <span class="selected-kind">{{ KIND_LABEL[item.kind] ?? item.kind }}</span>
+              <span class="selected-version">{{ item.version }}</span>
+              <span class="selected-loader">{{ item.loader }}</span>
+            </div>
+            <button
+              class="remove-btn"
+              title="取消勾选"
+              @click="store.toggleComponent(item.path)"
+            >
+              ×
+            </button>
           </div>
         </div>
+      </div>
 
-        <!-- Injection Steps Preview -->
-        <div class="steps-preview">
-          <h4>注入流程</h4>
-          <div class="steps-list">
-            <div class="step">
-              <div class="step-number">1</div>
-              <span>备份 mods/config/resourcepacks → game/backup</span>
-            </div>
-            <div class="step">
-              <div class="step-number">2</div>
-              <span>等待游戏启动 (游戏删除 trigger.txt)</span>
-            </div>
-            <div class="step">
-              <div class="step-number">3</div>
-              <span>注入组件文件到游戏目录</span>
-            </div>
+      <!-- Inject action -->
+      <div class="section action-section">
+        <SLButton
+          variant="primary"
+          size="lg"
+          :disabled="!canInject"
+          :loading="store.isInjecting"
+          class="inject-btn"
+          @click="startInject"
+        >
+          {{ store.isInjecting ? "正在注入..." : "开始注入" }}
+        </SLButton>
+
+        <div v-if="!store.hasGamePath" class="warn-hint">
+          未检测到游戏路径，请先在首页确认网易我的世界安装目录。
+        </div>
+        <div v-else-if="store.selectedComponents.length === 0" class="warn-hint">
+          请先勾选要注入的组件。
+        </div>
+      </div>
+
+      <!-- Result -->
+      <div v-if="store.lastInjectResult" class="result-panel" :class="store.lastInjectResult.success ? 'ok' : 'err'">
+        <p class="result-msg">{{ store.lastInjectResult.message }}</p>
+        <div v-if="store.lastInjectResult.success" class="result-meta">
+          <span>版本：{{ store.lastInjectResult.targetVersion }}</span>
+          <span>加载器：{{ store.lastInjectResult.loader }}</span>
+          <span>写入文件：{{ store.lastInjectResult.copiedFiles }} 个</span>
+          <span v-if="store.lastInjectResult.removedOfficialMods > 0">
+            删除官方 mod：{{ store.lastInjectResult.removedOfficialMods }} 个
+          </span>
+          <span v-if="store.lastInjectResult.neteaseMod">
+            已替换联机 mod：{{ store.lastInjectResult.neteaseMod }}
+          </span>
+        </div>
+      </div>
+
+      <div v-else-if="store.error" class="result-panel err">
+        <p class="result-msg">{{ store.error }}</p>
+      </div>
+
+      <!-- Steps preview -->
+      <div class="steps-preview">
+        <h4>注入流程</h4>
+        <div class="steps-list">
+          <div class="step">
+            <div class="step-number">1</div>
+            <span>勾选组件并选择目标游戏版本</span>
+          </div>
+          <div class="step">
+            <div class="step-number">2</div>
+            <span>写入 cache\game\{{ store.targetVersionOption?.cacheDir }}\ 对应子目录</span>
+          </div>
+          <div class="step">
+            <div class="step-number">3</div>
+            <span>写入第三方联机 mod 并删除官方强装 mod（@0）</span>
+          </div>
+          <div class="step">
+            <div class="step-number">4</div>
+            <span>启动游戏，启动器自动覆盖注入，无需卡 timing</span>
           </div>
         </div>
       </div>
@@ -131,70 +168,107 @@ function goBack() {
   max-width: 800px;
 }
 
-.component-summary {
-  text-align: center;
-  padding: var(--sl-space-2xl);
-  background: linear-gradient(135deg, rgba(var(--sl-primary-rgb), 0.1), rgba(var(--sl-secondary-rgb), 0.05));
-  border-radius: var(--sl-radius-xl);
-  border: 1px solid var(--sl-border-light);
-}
-
-.component-summary h2 {
-  margin: 0 0 var(--sl-space-sm) 0;
-  font-size: 1.75rem;
-  font-weight: 700;
-  background: linear-gradient(var(--sl-primary), var(--sl-secondary));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-.component-version {
-  color: var(--sl-success);
-  font-weight: 600;
-  margin: 0 0 var(--sl-space-xs) 0;
-}
-
-.component-desc {
-  color: var(--sl-text-secondary);
-  font-size: 1rem;
-  line-height: 1.6;
-  margin: 0 0 var(--sl-space-md) 0;
-  max-width: 600px;
-}
-
-.component-stats {
+.section {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: var(--sl-space-md);
-  justify-content: center;
+  padding: var(--sl-space-md) 0;
+  border-bottom: 1px solid var(--sl-border-light);
+}
+
+.section:last-of-type {
+  border-bottom: none;
+}
+
+.section-label {
   font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--sl-text-primary);
+}
+
+.section-hint {
+  margin: 0;
+  font-family: var(--sl-font-mono);
+  font-size: 0.8125rem;
   color: var(--sl-text-tertiary);
 }
 
-.progress-section {
-  text-align: center;
-  padding: var(--sl-space-xl);
+.version-select {
+  max-width: 320px;
 }
 
-.progress-text {
-  font-size: 1.125rem;
-  font-weight: 500;
-  margin: var(--sl-space-md) 0;
-  min-height: 1.5em;
-}
-
-.progress-time {
-  color: var(--sl-text-secondary);
-  font-size: 0.875rem;
-  margin-bottom: var(--sl-space-lg);
-}
-
-.control-buttons {
+.empty-selection {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sl-space-md);
+  color: var(--sl-text-tertiary);
+}
+
+.empty-selection p {
+  margin: 0;
+}
+
+.selected-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sl-space-sm);
+}
+
+.selected-row {
+  display: flex;
   align-items: center;
-  gap: var(--sl-space-xl);
+  justify-content: space-between;
+  padding: var(--sl-space-sm) var(--sl-space-md);
+  background: var(--sl-surface);
+  border: 1px solid var(--sl-border-light);
+  border-radius: var(--sl-radius-md);
+}
+
+.selected-info {
+  display: flex;
+  align-items: center;
+  gap: var(--sl-space-sm);
+}
+
+.selected-kind {
+  font-weight: 600;
+  color: var(--sl-primary);
+}
+
+.selected-version {
+  font-family: var(--sl-font-mono);
+  font-size: 0.875rem;
+}
+
+.selected-loader {
+  font-size: 0.75rem;
+  color: var(--sl-text-tertiary);
+  text-transform: uppercase;
+}
+
+.remove-btn {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: var(--sl-radius-sm);
+  background: transparent;
+  color: var(--sl-text-tertiary);
+  font-size: 1.25rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.remove-btn:hover {
+  background: rgba(239, 68, 68, 0.12);
+  color: var(--sl-error);
+}
+
+.action-section {
+  align-items: center;
 }
 
 .inject-btn {
@@ -202,13 +276,45 @@ function goBack() {
   height: 56px;
 }
 
-.button-group {
+.warn-hint {
+  font-size: 0.8125rem;
+  color: var(--sl-warning);
+  text-align: center;
+}
+
+.result-panel {
+  padding: var(--sl-space-md) var(--sl-space-lg);
+  border-radius: var(--sl-radius-md);
+  font-size: 0.875rem;
+}
+
+.result-panel.ok {
+  background: rgba(34, 197, 94, 0.1);
+  border: 1px solid rgba(34, 197, 94, 0.25);
+  color: var(--sl-success);
+}
+
+.result-panel.err {
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.25);
+  color: var(--sl-error);
+}
+
+.result-msg {
+  margin: 0 0 var(--sl-space-xs) 0;
+  font-weight: 600;
+}
+
+.result-meta {
   display: flex;
-  gap: var(--sl-space-lg);
+  flex-wrap: wrap;
+  gap: var(--sl-space-md);
+  font-size: 0.8125rem;
+  opacity: 0.9;
 }
 
 .steps-preview {
-  opacity: 0.8;
+  opacity: 0.85;
 }
 
 .steps-preview h4 {
@@ -227,14 +333,15 @@ function goBack() {
   align-items: center;
   gap: var(--sl-space-md);
   padding: var(--sl-space-md);
-  background: rgba(255,255,255,0.03);
+  background: rgba(255, 255, 255, 0.03);
   border-radius: var(--sl-radius-md);
   border-left: 4px solid var(--sl-primary);
+  font-size: 0.875rem;
 }
 
 .step-number {
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   background: var(--sl-primary);
   color: white;
   border-radius: 50%;
@@ -242,33 +349,7 @@ function goBack() {
   align-items: center;
   justify-content: center;
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   flex-shrink: 0;
 }
-
-.loading-state {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--sl-space-md);
-  padding: var(--sl-space-2xl);
-  color: var(--sl-text-tertiary);
-}
-
-.spinner {
-  width: 24px;
-  height: 24px;
-  border: 3px solid var(--sl-border);
-  border-top-color: var(--sl-primary);
-  border-radius: 50%;
-  animation: sl-spin 0.8s linear infinite;
-}
-
-@media (max-width: 600px) {
-  .button-group {
-    flex-direction: column;
-    align-items: center;
-  }
-}
 </style>
-

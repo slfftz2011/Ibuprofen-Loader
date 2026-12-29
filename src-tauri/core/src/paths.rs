@@ -14,6 +14,7 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::content::ContentKind;
 use crate::version::{ModLoader, VersionProfile};
 
 /// 网易我的世界目录结构。
@@ -92,5 +93,26 @@ impl GamePaths {
     /// 某版本在 cache 覆盖目录下的 `mods` 子目录（注入目标）。
     pub fn cache_override_mods_dir(&self, profile: &VersionProfile) -> PathBuf {
         self.cache_override_dir(profile).join("mods")
+    }
+
+    /// 某版本在 cache 覆盖目录下、指定内容类型的子目录（注入目标）。
+    ///
+    /// 三类内容（`mods` / `config` / `resourcepacks`）均通过 cache 覆盖通道注入，
+    /// 目录名与游戏目录同名，随启动器整体覆盖到对应 `.minecraft`。
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ibuprofen_core::{ContentKind, GamePaths, GameVersion, VersionProfile};
+    ///
+    /// let paths = GamePaths::new("MCLDownload");
+    /// let profile = VersionProfile::of(GameVersion::V1_21_11);
+    /// assert_eq!(
+    ///     paths.cache_override_kind_dir(&profile, ContentKind::Config),
+    ///     paths.cache_override_dir(&profile).join("config")
+    /// );
+    /// ```
+    pub fn cache_override_kind_dir(&self, profile: &VersionProfile, kind: ContentKind) -> PathBuf {
+        self.cache_override_dir(profile).join(kind.dir_name())
     }
 }

@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { ComponentInfo, ListJsonInfo, GamePathResult, ConnectionStatus, WebsiteCheckResult } from "../types";
+import type { ComponentItem, GamePathResult, ConnectionStatus, WebsiteCheckResult, InjectRequest, InjectResult } from "../types";
 
 // Core invoke helper
 async function tauriInvoke<T>(command: string, args?: Record<string, unknown>): Promise<T> {
@@ -21,7 +21,7 @@ export async function checkWebsiteReachable(url: string): Promise<WebsiteCheckRe
 }
 
 // File Processor
-export async function scanComponents(): Promise<ComponentInfo[]> {
+export async function scanComponents(): Promise<ComponentItem[]> {
   return tauriInvoke('scan_components');
 }
 
@@ -29,26 +29,9 @@ export async function checkComponentsDir(): Promise<boolean> {
   return tauriInvoke('check_or_create_components_dir');
 }
 
-// JSON Parser
-export async function loadListJson(dirPath: string): Promise<ListJsonInfo> {
-  return tauriInvoke('load_list_json', { dirPath });
-}
-
 // Injection
-export async function backupDirectories(gamePath: string): Promise<string> {
-  return tauriInvoke('backup_directories', { gamePath });
-}
-
-export async function waitForGameLaunch(timeout: number): Promise<boolean> {
-  return tauriInvoke('wait_for_game_launch', { timeout });
-}
-
-export async function copyFilesToGame(modsSrc: string, configSrc: string, resourcepacksSrc: string, gamePath: string): Promise<void> {
-  return tauriInvoke('copy_files_to_game', { modsSrc, configSrc, resourcepacksSrc, gamePath });
-}
-
-export async function startInjection(componentPath: string, gamePath: string): Promise<{ backupPath: string }> {
-  return tauriInvoke('start_injection', { componentPath, gamePath });
+export async function injectComponents(request: InjectRequest): Promise<InjectResult> {
+  return tauriInvoke('inject_components', { request });
 }
 
 // URL
@@ -60,4 +43,3 @@ export async function openUrl(url: string): Promise<void> {
 export async function getAppVersion(): Promise<string> {
   return tauriInvoke('get_app_version');
 }
-

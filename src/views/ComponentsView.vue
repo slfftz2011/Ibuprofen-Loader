@@ -5,67 +5,81 @@ import { useAppStore } from "../stores/app";
 import SLCard from "../components/common/SLCard.vue";
 import SLButton from "../components/common/SLButton.vue";
 import SLInput from "../components/common/SLInput.vue";
-import type { ComponentInfo, ListJsonInfo } from "../types";
+import type { ComponentItem } from "../types";
 
 const router = useRouter();
 const store = useAppStore();
 
-const selected = ref<ComponentInfo | null>(null);
-const previewInfo = ref<ListJsonInfo | null>(null);
 const searchQuery = ref("");
 
-const filteredComponents = computed(() => 
-  store.components.filter(c => 
-    c.name.toLowerCase().includes(searchQuery.value.toLowerCase())
-  )
-);
-
-const humanSize = (bytes: number) => {
-  if (bytes === 0) return '0 B';
-  const k = 1024;
-  const sizes = ['B', 'KB', 'MB', 'GB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+const KIND_LABEL: Record<string, string> = {
+  mods: "模组",
+  config: "配置",
+  resourcepacks: "资源包",
 };
 
-async function handleSelectComponent(component: ComponentInfo) {
-  selected.value = component;
-  store.selectComponent(component);
-  previewInfo.value = store.componentInfo;
-}
+const KIND_ORDER = ["mods", "config", "resourcepacks"];
 
-function clearSelection() {
-  selected.value = null;
-  previewInfo.value = null;
-  store.clearSelection();
-}
+const filtered = computed(() => {
+  const q = searchQuery.value.trim().toLowerCase();
+  if (!q) return store.components;
+  return store.components.filter(
+    (c) =>
+      c.version.toLowerCase().includes(q) ||
+      c.kind.toLowerCase().includes(q) ||
+      c.loader.toLowerCase().includes(q)
+  );
+});
+
+// 按类型分组，保持 mods/config/resourcepacks 顺序
+const grouped = computed(() => {
+  const map = new Map<string, ComponentItem[]>();
+  for (const c of filtered.value) {
+    if (!map.has(c.kind)) map.set(c.kind, []);
+    map.get(c.kind)!.push(c);
+  }
+  return KIND_ORDER.filter((k) => map.has(k)).map((k) => ({
+    kind: k,
+    label: KIND_LABEL[k] ?? k,
+    items: map.get(k)!,
+  }));
+});
+
+const isSelected = (path: string) => store.selectedPaths.includes(path);
+
+const humanSize = (bytes: number) => {
+  if (bytes === 0) return "0 B";
+  const k = 1024;
+  const sizes = ["B", "KB", "MB", "GB"];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
+};
 
 onMounted(() => {
   if (store.components.length === 0) {
     store.scanComponents();
   }
 });
-
 </script>
 
 <template>
   <div class="components-view">
-    <!-- Search & Stats -->
+    <!-- Header -->
     <div class="header-row">
-      <SLInput 
-        v-model="searchQuery" 
-        placeholder="搜索组件..."
+      <SLInput
+        v-model="searchQuery"
+        placeholder="搜索版本 / 类型 / 加载器..."
         class="search-input"
       />
       <div class="stats">
-        <span>{{ filteredComponents.length }} / {{ store.components.length }} 个组件</span>
-        <SLButton @click="store.scanComponents()" variant="ghost">
+        <span>{{ store.selectedPaths.length }} 个已选 / {{ store.components.length }} 个组件</span>
+        <SLButton @click="store.scanComponents()" variant="ghost" :loading="store.isLoading">
           刷新
         </SLButton>
       </div>
     </div>
 
-    <!-- Components Grid -->
+    <!-- Empty state -->
     <div v-if="store.components.length === 0" class="empty-state">
       <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
@@ -75,73 +89,76 @@ onMounted(() => {
         <line x1="12" y1="12" x2="12" y2="20"/>
       </svg>
       <h3>还没有组件</h3>
-      <p>点击刷新扫描组件目录，或将组件文件夹放入目录</p>
-      <SLButton @click="router.push('/settings')" variant="primary">
-        配置目录
+      <p>组件库按「类型 / 版本目录」组织，例如：</p>
+      <code class="dir-hint">
+        components/mods/V_1_21_11/<br/>
+        components/config/V_1_20/<br/>
+        components/resourcepacks/V_1_21_11/
+      </code>
+      <p>放入文件后点击「刷新」扫描</p>
+      <SLButton @click="store.scanComponents()" variant="primary">
+        刷新扫描
       </SLButton>
     </div>
 
-    <div v-else class="components-grid">
-      <div 
-        v-for="component in filteredComponents" 
-        :key="component.path"
-        class="component-card"
-        :class="{ selected: selected?.path === component.path }"
-        @click="handleSelectComponent(component)"
+    <!-- Grouped component list -->
+    <div v-else class="groups">
+      <SLCard
+        v-for="group in grouped"
+        :key="group.kind"
+        :title="group.label"
+        :subtitle="`${group.items.length} 个版本目录`"
       >
-        <div class="component-header">
-          <h4 class="component-name">{{ component.name }}</h4>
-          <span class="component-size">{{ humanSize(component.size) }}</span>
+        <div class="item-list">
+          <label
+            v-for="item in group.items"
+            :key="item.path"
+            class="item-row"
+            :class="{ selected: isSelected(item.path) }"
+          >
+            <input
+              type="checkbox"
+              class="item-check"
+              :checked="isSelected(item.path)"
+              @change="store.toggleComponent(item.path)"
+            />
+            <div class="item-body">
+              <div class="item-title">
+                <span class="item-version">{{ item.version }}</span>
+                <span class="badge" :class="'loader-' + item.loader">
+                  {{ item.loader }}
+                </span>
+              </div>
+              <div class="item-meta">
+                {{ item.cacheDir }} · {{ item.fileCount }} 个文件 · {{ humanSize(item.size) }}
+              </div>
+            </div>
+          </label>
         </div>
-        <div class="component-path">{{ component.path.split('\\').pop()?.split('/').pop() || component.path }}</div>
-        <div class="component-actions">
-          <SLButton size="sm" variant="ghost">预览</SLButton>
-        </div>
-      </div>
+      </SLCard>
     </div>
 
-    <!-- Component Preview -->
-    <SLCard v-if="previewInfo" title="组件预览" class="preview-card">
-      <div class="preview-content">
-        <div class="preview-meta">
-          <h3>{{ previewInfo.name }}</h3>
-          <div class="meta-tags">
-            <span class="tag version">v{{ previewInfo.version }}</span>
-            <span class="tag author">作者: {{ previewInfo.author }}</span>
-          </div>
-          <p class="preview-desc">{{ previewInfo.description }}</p>
-        </div>
-        <div class="preview-files">
-          <h4>文件列表 ({{ previewInfo.files.length }} 个)</h4>
-          <div class="files-list">
-            <div v-for="(file, i) in previewInfo.files.slice(0, 10)" :key="i" class="file-item">
-              {{ file }}
-            </div>
-            <span v-if="previewInfo.files.length > 10" class="more-files">
-              ... 还有 {{ previewInfo.files.length - 10 }} 个文件
-            </span>
-          </div>
-        </div>
-        <div class="preview-actions">
-          <SLButton 
-            variant="primary" 
-            @click="router.push('/inject')"
-            :disabled="!store.hasGamePath || store.isLoading"
-            :loading="store.isLoading"
-          >
-            使用此组件注入
-          </SLButton>
-          <SLButton variant="ghost" @click="clearSelection()">
-            取消选择
-          </SLButton>
-        </div>
+    <!-- Sticky action bar -->
+    <div v-if="store.components.length > 0" class="action-bar">
+      <div class="action-info">
+        <span v-if="store.selectedPaths.length > 0">
+          已选 {{ store.selectedPaths.length }} 个组件
+        </span>
+        <span v-else>请勾选要注入的组件</span>
       </div>
-    </SLCard>
-
-    <!-- Loading -->
-    <div v-if="store.isLoading" class="loading-state">
-      <div class="spinner"></div>
-      <span>处理组件...</span>
+      <div class="action-buttons">
+        <SLButton variant="ghost" @click="store.clearSelection()">
+          清空选择
+        </SLButton>
+        <SLButton
+          variant="primary"
+          size="lg"
+          :disabled="store.selectedPaths.length === 0"
+          @click="router.push('/inject')"
+        >
+          去注入 →
+        </SLButton>
+      </div>
     </div>
   </div>
 </template>
@@ -151,6 +168,7 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: var(--sl-space-lg);
+  padding-bottom: var(--sl-space-xl);
 }
 
 .header-row {
@@ -170,6 +188,7 @@ onMounted(() => {
   align-items: center;
   gap: var(--sl-space-md);
   color: var(--sl-text-secondary);
+  font-size: 0.875rem;
 }
 
 .empty-state {
@@ -178,8 +197,9 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   padding: var(--sl-space-3xl);
-  gap: var(--sl-space-lg);
+  gap: var(--sl-space-md);
   color: var(--sl-text-tertiary);
+  text-align: center;
 }
 
 .empty-state svg {
@@ -190,158 +210,131 @@ onMounted(() => {
   margin: 0;
   font-size: 1.25rem;
   font-weight: 600;
+  color: var(--sl-text-primary);
 }
 
 .empty-state p {
   margin: 0;
-  text-align: center;
   opacity: 0.8;
 }
 
-.components-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: var(--sl-space-md);
-}
-
-.component-card {
-  padding: var(--sl-space-lg);
-  border: 2px solid var(--sl-border-light);
-  border-radius: var(--sl-radius-lg);
-  cursor: pointer;
-  transition: all 0.2s ease;
+.dir-hint {
+  font-family: var(--sl-font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  padding: var(--sl-space-md);
   background: var(--sl-surface);
+  border: 1px solid var(--sl-border-light);
+  border-radius: var(--sl-radius-md);
+  color: var(--sl-primary);
 }
 
-.component-card:hover {
-  border-color: var(--sl-primary);
-  box-shadow: 0 8px 32px rgba(0,0,0,0.1);
-}
-
-.component-card.selected {
-  border-color: var(--sl-primary);
-  background: var(--sl-primary-bg);
-  box-shadow: 0 0 0 3px rgba(var(--sl-primary-rgb), 0.1);
-}
-
-.component-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: var(--sl-space-sm);
-}
-
-.component-name {
-  font-size: 1.125rem;
-  font-weight: 600;
-  margin: 0;
-  flex: 1;
-  line-height: 1.3;
-}
-
-.component-size {
-  font-family: var(--sl-font-mono);
-  font-size: 0.875rem;
-  color: var(--sl-text-secondary);
-  white-space: nowrap;
-}
-
-.component-path {
-  font-family: var(--sl-font-mono);
-  font-size: 0.75rem;
-  color: var(--sl-text-tertiary);
-  word-break: break-all;
-  margin-bottom: var(--sl-space-md);
-}
-
-.preview-card {
-  margin-top: var(--sl-space-xl);
-}
-
-.preview-content {
+.groups {
   display: flex;
   flex-direction: column;
   gap: var(--sl-space-lg);
 }
 
-.preview-meta {
+.item-list {
   display: flex;
   flex-direction: column;
   gap: var(--sl-space-sm);
 }
 
-.meta-tags {
+.item-row {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--sl-space-xs);
-}
-
-.tag {
-  padding: 2px 8px;
-  border-radius: var(--sl-radius-full);
-  font-size: 0.75rem;
-  font-weight: 500;
-}
-
-.tag.version {
-  background: var(--sl-success-bg);
-  color: var(--sl-success);
-}
-
-.tag.author {
-  background: var(--sl-primary-bg);
-  color: var(--sl-primary);
-}
-
-.preview-desc {
-  color: var(--sl-text-secondary);
-  line-height: 1.6;
-}
-
-.files-list {
-  max-height: 200px;
-  overflow-y: auto;
-  background: rgba(255,255,255,0.02);
-  border-radius: var(--sl-radius-sm);
-  padding: var(--sl-space-sm);
-}
-
-.file-item {
-  font-family: var(--sl-font-mono);
-  font-size: 0.75rem;
-  padding: 2px 0;
-  opacity: 0.8;
-}
-
-.more-files {
-  font-size: 0.75rem;
-  color: var(--sl-text-tertiary);
-  font-style: italic;
-}
-
-.preview-actions {
-  display: flex;
+  align-items: center;
   gap: var(--sl-space-md);
-  padding-top: var(--sl-space-md);
-  border-top: 1px solid var(--sl-border-light);
+  padding: var(--sl-space-md);
+  border: 1px solid var(--sl-border-light);
+  border-radius: var(--sl-radius-md);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  background: var(--sl-surface);
 }
 
-.loading-state {
+.item-row:hover {
+  border-color: var(--sl-primary);
+}
+
+.item-row.selected {
+  border-color: var(--sl-primary);
+  background: var(--sl-primary-bg);
+}
+
+.item-check {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  cursor: pointer;
+  accent-color: var(--sl-primary);
+}
+
+.item-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.item-title {
   display: flex;
   align-items: center;
   gap: var(--sl-space-sm);
-  justify-content: center;
-  padding: var(--sl-space-xl);
+}
+
+.item-version {
+  font-weight: 600;
+  font-size: 1rem;
+  color: var(--sl-text-primary);
+}
+
+.badge {
+  font-size: 0.75rem;
+  padding: 2px 8px;
+  border-radius: var(--sl-radius-full);
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+.loader-forge {
+  background: rgba(245, 158, 11, 0.15);
+  color: var(--sl-warning);
+}
+
+.loader-neoforge {
+  background: rgba(34, 197, 94, 0.15);
+  color: var(--sl-success);
+}
+
+.item-meta {
+  font-family: var(--sl-font-mono);
+  font-size: 0.75rem;
   color: var(--sl-text-tertiary);
 }
 
-.spinner {
-  width: 20px;
-  height: 20px;
-  border: 2px solid var(--sl-border);
-  border-top-color: var(--sl-primary);
-  border-radius: 50%;
-  animation: sl-spin 0.8s linear infinite;
+.action-bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sl-space-md);
+  padding: var(--sl-space-md) var(--sl-space-lg);
+  background: var(--sl-bg);
+  border: 1px solid var(--sl-border);
+  border-radius: var(--sl-radius-lg);
+  box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.06);
+}
+
+.action-info {
+  color: var(--sl-text-secondary);
+  font-size: 0.875rem;
+}
+
+.action-buttons {
+  display: flex;
+  gap: var(--sl-space-sm);
 }
 
 @media (max-width: 768px) {
@@ -349,10 +342,10 @@ onMounted(() => {
     flex-direction: column;
     align-items: stretch;
   }
-  
-  .preview-actions {
+
+  .action-bar {
     flex-direction: column;
+    align-items: stretch;
   }
 }
 </style>
-
