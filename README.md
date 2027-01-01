@@ -2,6 +2,8 @@
 
 <div align="center">
 
+<img src="banner.png" alt="Ibuprofen Loader" width="100%" />
+
 [![Rust](https://img.shields.io/badge/Rust-1.77%2B-orange.svg)](https://www.rust-lang.org/)
 [![Vue](https://img.shields.io/badge/Vue-3-green.svg)](https://vuejs.org/)
 [![Tauri](https://img.shields.io/badge/Tauri-v2-blue.svg)](https://tauri.app/)
