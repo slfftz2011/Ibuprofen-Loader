@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useRouter, useRoute } from "vue-router";
 import { useUiStore } from "../../stores/uiStore";
+import appIcon from "../../assets/app-icon.png";
 
 const router = useRouter();
 const route = useRoute();
@@ -57,20 +58,7 @@ const iconMap: Record<string, string> = {
   <aside class="sidebar glass-strong" :class="{ collapsed: ui.sidebarCollapsed }">
     <div class="sidebar-logo" @click="navigateTo('/')">
       <div class="logo-icon">
-        <svg width="28" height="28" viewBox="0 0 512 512" fill="none">
-          <polygon points="256,286 424,202 424,262 256,346" fill="#4CD94C"/>
-          <polygon points="256,346 424,262 424,358 256,442" fill="#B56A45"/>
-          <polygon points="88,202 256,286 256,346 88,262" fill="#4CD94C"/>
-          <polygon points="88,262 256,346 256,442 88,358" fill="#B56A45"/>
-          <polygon points="256,118 424,202 256,286 88,202" fill="#4CD94C"/>
-          <polygon points="256,118 424,202 424,358 256,442 88,358 88,202" fill="none" stroke="#141414" stroke-width="20" stroke-linejoin="round"/>
-          <line x1="88" y1="202" x2="256" y2="286" stroke="#141414" stroke-width="14"/>
-          <line x1="256" y1="286" x2="424" y2="202" stroke="#141414" stroke-width="14"/>
-          <line x1="256" y1="286" x2="256" y2="442" stroke="#141414" stroke-width="14"/>
-          <g transform="translate(256,340) scale(-7.8,7.8) translate(-12,-12)">
-            <path fill="#FFFFFF" stroke="#141414" stroke-width="2" stroke-linejoin="round" d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
-          </g>
-        </svg>
+        <img :src="appIcon" alt="Ibuprofen Loader" width="28" height="28" />
       </div>
       <transition name="fade">
         <span v-if="!ui.sidebarCollapsed" class="logo-text">Ibuprofen Loader</span>
