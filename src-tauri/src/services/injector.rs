@@ -172,11 +172,9 @@ impl Injector {
                 continue;
             }
             let name = entry.file_name().to_string_lossy().to_string();
-            if profile.is_official_mod(&name) {
-                if fs::remove_file(entry.path()).is_ok() {
-                    removed += 1;
-                    info!("已删除官方强装 mod: {}", entry.path().display());
-                }
+            if profile.is_official_mod(&name) && fs::remove_file(entry.path()).is_ok() {
+                removed += 1;
+                info!("已删除官方强装 mod: {}", entry.path().display());
             }
         }
 

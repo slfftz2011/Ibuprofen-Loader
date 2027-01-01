@@ -75,3 +75,41 @@ export interface AppSettings {
   manualGamePath?: string;
   theme: 'light' | 'dark' | 'auto';
 }
+
+// ===== MCIM / Modrinth 资源获取 =====
+
+/// 搜索命中的单个模组。
+export interface McimSearchHit {
+  slug: string;
+  title: string;
+  description: string;
+  author: string;
+  downloads: number;
+  iconUrl?: string;
+}
+
+/// 搜索响应。
+export interface McimSearchResponse {
+  hits: McimSearchHit[];
+  totalHits: number;
+}
+
+/// 版本里的文件条目。
+export interface McimFile {
+  url: string;
+  filename: string;
+  size: number;
+  primary: boolean;
+}
+
+/// 模组的单个版本。
+export interface McimVersion {
+  id: string;
+  name: string;
+  versionNumber: string;
+  gameVersions: string[];
+  loaders: string[];
+  files: McimFile[];
+  datePublished: string;
+  versionType: string;
+}

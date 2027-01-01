@@ -14,6 +14,12 @@ const routes = [
     meta: { title: "组件管理", icon: "package" },
   },
   {
+    path: "/download",
+    name: "download",
+    component: () => import("../views/DownloadView.vue"),
+    meta: { title: "模组下载", icon: "download" },
+  },
+  {
     path: "/inject",
     name: "inject",
     component: () => import("../views/InjectView.vue"),

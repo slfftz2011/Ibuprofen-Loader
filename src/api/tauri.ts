@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { ComponentItem, GamePathResult, ConnectionStatus, WebsiteCheckResult, InjectRequest, InjectResult } from "../types";
+import type { ComponentItem, GamePathResult, ConnectionStatus, WebsiteCheckResult, InjectRequest, InjectResult, McimSearchResponse, McimVersion } from "../types";
 
 // Core invoke helper
 async function tauriInvoke<T>(command: string, args?: Record<string, unknown>): Promise<T> {
@@ -42,4 +42,17 @@ export async function openUrl(url: string): Promise<void> {
 // System
 export async function getAppVersion(): Promise<string> {
   return tauriInvoke('get_app_version');
+}
+
+// MCIM / Modrinth
+export async function mcimSearch(query: string, limit?: number): Promise<McimSearchResponse> {
+  return tauriInvoke('mcim_search', { query, limit });
+}
+
+export async function mcimVersions(slug: string): Promise<McimVersion[]> {
+  return tauriInvoke('mcim_versions', { slug });
+}
+
+export async function mcimDownload(url: string, filename: string, cacheDir: string): Promise<string> {
+  return tauriInvoke('mcim_download', { url, filename, cacheDir });
 }

@@ -38,6 +38,10 @@ pub fn run() {
             commands::file::check_or_create_components_dir,
             // Injector commands
             commands::injection::inject_components,
+            // MCIM commands
+            commands::mcim::mcim_search,
+            commands::mcim::mcim_versions,
+            commands::mcim::mcim_download,
             // URL commands
             commands::url::open_url,
             // System commands
