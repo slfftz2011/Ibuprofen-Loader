@@ -26,16 +26,13 @@ impl RegistryReader {
         let hklm_keys = [(r"Software\Netease\MCLauncher", "DownloadPath")];
 
         for (key_path, value_name) in &hklm_keys {
-            match RegKey::predef(HKEY_LOCAL_MACHINE).open_subkey(key_path) {
-                Ok(hklm) => {
-                    if let Ok(path) = hklm.get_value::<String, _>(value_name) {
-                        if !path.is_empty() {
-                            info!("Found game path (HKLM): {}", path);
-                            return Ok(path);
-                        }
+            if let Ok(hklm) = RegKey::predef(HKEY_LOCAL_MACHINE).open_subkey(key_path) {
+                if let Ok(path) = hklm.get_value::<String, _>(value_name) {
+                    if !path.is_empty() {
+                        info!("Found game path (HKLM): {}", path);
+                        return Ok(path);
                     }
                 }
-                Err(_) => {}
             }
         }
 

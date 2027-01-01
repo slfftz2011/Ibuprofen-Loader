@@ -17,6 +17,7 @@ interface NavItem {
 const navItems: NavItem[] = [
   { name: "home", path: "/", icon: "home", label: "首页", group: "main" },
   { name: "components", path: "/components", icon: "box", label: "组件管理", group: "main" },
+  { name: "download", path: "/download", icon: "download", label: "模组下载", group: "main" },
   { name: "inject", path: "/inject", icon: "zap", label: "注入", group: "main" },
   { name: "settings", path: "/settings", icon: "sliders", label: "设置", group: "system" },
   { name: "about", path: "/about", icon: "info", label: "关于", group: "system" },
@@ -39,6 +40,8 @@ const iconMap: Record<string, string> = {
   home: "M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8 M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
   // 组件管理（Lucide box 盒子）
   box: "M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z M3.3 7h17.4 M12 22V12",
+  // 模组下载（Lucide download 下载）
+  download: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4 M7 10l5 5 5-5 M12 15V3",
   // 注入（Lucide zap 闪电）
   zap: "M13 2 3 14h9l-1 8 10-12h-9l1-8z",
   // 设置（Lucide sliders-horizontal 水平滑块）
@@ -54,10 +57,19 @@ const iconMap: Record<string, string> = {
   <aside class="sidebar glass-strong" :class="{ collapsed: ui.sidebarCollapsed }">
     <div class="sidebar-logo" @click="navigateTo('/')">
       <div class="logo-icon">
-        <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
-          <rect x="2" y="2" width="24" height="24" rx="7" fill="var(--sl-primary)" opacity="0.12"/>
-          <path d="M9.5 9.5a4.5 4.5 0 0 0 0 9h3.75v-9z" fill="var(--sl-primary)"/>
-          <path d="M14.75 9.5v9h3.75a4.5 4.5 0 0 0 0-9z" fill="var(--sl-primary)" opacity="0.45"/>
+        <svg width="28" height="28" viewBox="0 0 512 512" fill="none">
+          <polygon points="256,286 424,202 424,262 256,346" fill="#4CD94C"/>
+          <polygon points="256,346 424,262 424,358 256,442" fill="#B56A45"/>
+          <polygon points="88,202 256,286 256,346 88,262" fill="#4CD94C"/>
+          <polygon points="88,262 256,346 256,442 88,358" fill="#B56A45"/>
+          <polygon points="256,118 424,202 256,286 88,202" fill="#4CD94C"/>
+          <polygon points="256,118 424,202 424,358 256,442 88,358 88,202" fill="none" stroke="#141414" stroke-width="20" stroke-linejoin="round"/>
+          <line x1="88" y1="202" x2="256" y2="286" stroke="#141414" stroke-width="14"/>
+          <line x1="256" y1="286" x2="424" y2="202" stroke="#141414" stroke-width="14"/>
+          <line x1="256" y1="286" x2="256" y2="442" stroke="#141414" stroke-width="14"/>
+          <g transform="translate(256,340) scale(-7.8,7.8) translate(-12,-12)">
+            <path fill="#FFFFFF" stroke="#141414" stroke-width="2" stroke-linejoin="round" d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+          </g>
         </svg>
       </div>
       <transition name="fade">
