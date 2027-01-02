@@ -16,11 +16,27 @@ fn setup_logging() {
         .init();
 }
 
+/// 启动前检测 WebView2 运行时（仅 Windows）。
+///
+/// 缺失时弹出中文提示框引导安装并退出，避免 WebView2Loader 弹出英文报错。
+/// 非 Windows 平台为空操作。
+pub fn ensure_webview2_runtime() {
+    #[cfg(target_os = "windows")]
+    {
+        if !crate::services::webview2::is_webview2_available() {
+            let open_download = crate::services::webview2::show_missing_runtime_dialog();
+            if open_download {
+                crate::services::webview2::open_download_page();
+            }
+            std::process::exit(1);
+        }
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     setup_logging();
     info!("Starting Ibuprofen Loader v3.0.0");
-
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
