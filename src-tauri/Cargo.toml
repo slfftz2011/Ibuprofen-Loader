@@ -58,7 +58,9 @@ windows = { version = "0.58", features = [
     "Win32_Foundation",
     "Win32_System_Registry",
     "Win32_NetworkManagement_IpHelper",
-    "Win32_Networking_WinSock"
+    "Win32_Networking_WinSock",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_UI_Shell"
 ] }
 
 # Win7 兼容：冻结 wasm32-only 依赖的 MSRV ≤ 1.77 版本。
